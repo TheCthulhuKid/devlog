@@ -1,25 +1,17 @@
 """Collects notes: the inbox the user writes by hand, and Markdown files such as plans."""
 
-import re
 from collections.abc import Collection, Iterator, Sequence
-from datetime import UTC, date, datetime, time, tzinfo
+from datetime import UTC, datetime, time, tzinfo
 from pathlib import Path
 
 from devlog.collectors.base import Runner
 from devlog.collectors.git import commits, tracked_files
 from devlog.events import Event
+from devlog.inbox import Note, read_notes
 
-_HEADING = re.compile(r"#{1,6}\s+(?P<title>.*?)\s*")
-_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_BULLET = re.compile(r"[-*+]\s+")
 _NOTE_TIME = time(12)
 _MAX_BODY = 4000
 _TRUNCATED = "\n[truncated]"
-_REPO_PREFIX = re.compile(r"\[(?P<repo>[^]\s]+)(?:\s+(?P<branch>[^]\s]+))?]\s+")
-
-
-class InboxError(ValueError):
-    """The inbox file has a note that cannot be dated."""
 
 
 class InboxCollector:
@@ -36,31 +28,19 @@ class InboxCollector:
 
     def collect(self, start: datetime, end: datetime) -> list[Event]:
         """Return the notes dated in `start <= time < end`. A missing inbox has no notes."""
-        if not self._inbox.exists():
-            return []
-        events = [
-            self._event(day, lines, start.tzinfo)
-            for day, lines in _dated_notes(self._inbox.read_text(encoding="utf-8"))
-        ]
+        events = [self._event(note, start.tzinfo) for note in read_notes(self._inbox, self._repos)]
         return [event for event in events if start <= event.time < end]
 
-    def _event(self, day: date, lines: list[str], zone: tzinfo | None) -> Event:
-        repo, branch, title = self._repo_branch_title(lines[0])
+    def _event(self, note: Note, zone: tzinfo | None) -> Event:
         return Event(
-            time=datetime.combine(day, _NOTE_TIME, zone),
+            time=datetime.combine(note.day, _NOTE_TIME, zone),
             source="notes",
-            repo=repo,
-            title=title,
-            body="\n".join(lines[1:]),
-            link=f"{self._inbox.name}#{day}",
-            branch=branch,
+            repo=note.repo,
+            title=note.title,
+            body=note.body,
+            link=f"{self._inbox.name}#{note.day}",
+            branch=note.branch,
         )
-
-    def _repo_branch_title(self, line: str) -> tuple[str | None, str | None, str]:
-        prefix = _REPO_PREFIX.match(line)
-        if prefix and prefix["repo"] in self._repos:
-            return prefix["repo"], prefix["branch"], line[prefix.end() :]
-        return None, None, line
 
 
 class NoteFilesCollector:
@@ -132,30 +112,6 @@ def _markdown_files(path: Path) -> Iterator[Path]:
 
 def _is_claude_memory(file: Path) -> bool:
     return file.parent.name == "memory" and ".claude" in file.parts
-
-
-def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
-    notes: list[tuple[date, list[str]]] = []
-    day = None
-    in_note = False
-    for number, line in enumerate(text.splitlines(), start=1):
-        heading = _HEADING.fullmatch(line)
-        if heading:
-            title = heading["title"]
-            day = date.fromisoformat(title) if _DATE.fullmatch(title) else None
-            in_note = False
-            continue
-        bullet = _BULLET.match(line)
-        if day is None:
-            if bullet:
-                raise InboxError(f"line {number}: this note has no date heading above it")
-            continue
-        if bullet or (not in_note and line.strip()):
-            notes.append((day, [line[bullet.end() :] if bullet else line.strip()]))
-            in_note = True
-        elif in_note and line.strip():
-            notes[-1][1].append(line.strip())
-    return notes
 
 
 def _cut(text: str) -> str:

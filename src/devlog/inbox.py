@@ -1,11 +1,43 @@
-"""Writes a note into the inbox file, in the format the user types by hand."""
+"""Reads and writes the inbox file, in the format the user types by hand."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-_HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*$", re.MULTILINE)
+_HEADING = re.compile(r"#{1,6}\s+(?P<title>.*?)\s*")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_BULLET = re.compile(r"[-*+]\s+")
+_REPO_PREFIX = re.compile(r"\[(?P<repo>[^]\s]+)(?:\s+(?P<branch>[^]\s]+))?]\s+")
+
+
+class InboxError(ValueError):
+    """The inbox file has a note that cannot be dated."""
+
+
+@dataclass(frozen=True)
+class Note:
+    """One note of the inbox: a bullet under a `## 2026-11-23` date heading."""
+
+    day: date
+    repo: str | None
+    branch: str | None
+    title: str
+    body: str
+
+
+def read_notes(inbox: Path, repos: Collection[str]) -> list[Note]:
+    """Return the notes in the `inbox` file, in the order they are written. A missing file has none.
+
+    A note that starts with `[name]`, where `name` is one of `repos`, belongs to that repo.
+    A second word given in the brackets is the branch. Any other bracket stays in the title.
+    Raises `InboxError` if a note has no date heading above it.
+    """
+    if not inbox.exists():
+        return []
+    text = inbox.read_text(encoding="utf-8")
+    return [_note(day, lines, repos) for day, lines in _dated_notes(text)]
 
 
 def note_repo(repos: Sequence[Path], folder: Path, given: str | None = None) -> Path | None:
@@ -39,7 +71,9 @@ def _addition(existing: str, bullet: str, day: date) -> str:
 
 
 def _last_heading(text: str) -> str | None:
-    headings = _HEADING.findall(text)
+    headings = [
+        heading["title"] for line in text.splitlines() if (heading := _HEADING.fullmatch(line))
+    ]
     return headings[-1] if headings else None
 
 
@@ -64,3 +98,39 @@ def _bullet(note: str, prefix: str) -> str:
     if not lines:
         raise ValueError("the note is empty")
     return f"- {prefix}" + "\n  ".join(lines) + "\n"
+
+
+def _note(day: date, lines: list[str], repos: Collection[str]) -> Note:
+    repo, branch, title = _repo_branch_title(lines[0], repos)
+    return Note(day=day, repo=repo, branch=branch, title=title, body="\n".join(lines[1:]))
+
+
+def _repo_branch_title(line: str, repos: Collection[str]) -> tuple[str | None, str | None, str]:
+    prefix = _REPO_PREFIX.match(line)
+    if prefix and prefix["repo"] in repos:
+        return prefix["repo"], prefix["branch"], line[prefix.end() :]
+    return None, None, line
+
+
+def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
+    notes: list[tuple[date, list[str]]] = []
+    day = None
+    in_note = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        heading = _HEADING.fullmatch(line)
+        if heading:
+            title = heading["title"]
+            day = date.fromisoformat(title) if _DATE.fullmatch(title) else None
+            in_note = False
+            continue
+        bullet = _BULLET.match(line)
+        if day is None:
+            if bullet:
+                raise InboxError(f"line {number}: this note has no date heading above it")
+            continue
+        if bullet or (not in_note and line.strip()):
+            notes.append((day, [line[bullet.end() :] if bullet else line.strip()]))
+            in_note = True
+        elif in_note and line.strip():
+            notes[-1][1].append(line.strip())
+    return notes
