@@ -162,7 +162,7 @@ def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
         if bullet and not line[bullet.end() :]:
             raise InboxError(f"line {number}: this bullet is empty")
         if bullet or (not in_note and line.strip()):
-            notes.append((day, [line[bullet.end() :] if bullet else line.strip()]))
+            notes.append((day, [(line[bullet.end() :] if bullet else line).strip()]))
             in_note = True
         elif in_note and line.strip():
             notes[-1][1].append(line.strip())
