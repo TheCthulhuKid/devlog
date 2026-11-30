@@ -58,8 +58,8 @@ def inside_repo(repo, monkeypatch):
     return path
 
 
-def note(config, *arguments: str) -> str:
-    main(["--config", str(config), "note", *arguments], today=date(2026, 11, 27))
+def note(config, *arguments: str, **effects) -> str:
+    main(["--config", str(config), "note", *arguments], today=date(2026, 11, 27), **effects)
     return (config.parent / "inbox.md").read_text()
 
 
@@ -81,6 +81,21 @@ def test_note_reads_standard_input_when_no_text_is_given(config_file, monkeypatc
     monkeypatch.setattr("sys.stdin", io.StringIO("chose FTS5\n"))
 
     assert note(config_file) == "## 2026-11-27\n- chose FTS5\n"
+
+
+def test_a_note_written_in_the_editor_is_added(config_file, monkeypatch):
+    monkeypatch.delenv("VISUAL", raising=False)
+    monkeypatch.setenv("EDITOR", "edit --wait")
+    opened = []
+
+    def edit(command):
+        opened.append(command[:-1])
+        Path(command[-1]).write_text("chose FTS5\n\nkeyword search is enough\n")
+
+    text = note(config_file, "--edit", edit=edit)
+
+    assert opened == [["edit", "--wait"]]
+    assert text == "## 2026-11-27\n- chose FTS5\n  keyword search is enough\n"
 
 
 def test_a_weeks_notes_are_listed_under_their_day(inside_repo, capsys):
