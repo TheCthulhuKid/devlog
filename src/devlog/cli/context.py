@@ -3,12 +3,13 @@
 import argparse
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from devlog.collectors.base import Collector
-from devlog.config import Config
+from devlog.config import Config, load_config
 from devlog.inbox import OpenEditor
 from devlog.llm import LLMClient
+from devlog.week import last_complete_week, week_bounds
 
 
 @dataclass(frozen=True)
@@ -21,3 +22,20 @@ class Context:
     build: Callable[[Config], Sequence[Collector]]
     connect: Callable[[str], LLMClient]
     edit: OpenEditor
+
+    def config(self) -> Config:
+        """The config file, read and validated. An unusable file ends the command."""
+        try:
+            return load_config(self.args.config)
+        except (OSError, ValueError) as error:
+            self.parser.error(str(error))
+
+    def week(
+        self, default: Callable[[date], str] = last_complete_week
+    ) -> tuple[str, datetime, datetime]:
+        """The week named with `--week`, or the default one, with its first and last moment."""
+        week = self.args.week or default(self.today)
+        try:
+            return week, *week_bounds(week)
+        except ValueError as error:
+            self.parser.error(str(error))

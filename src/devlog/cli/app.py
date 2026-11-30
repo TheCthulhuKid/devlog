@@ -1,22 +1,19 @@
 """The `devlog` command: parses arguments and prints results."""
 
 import argparse
-import os
 import subprocess
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from importlib.metadata import version
-from itertools import groupby
 from pathlib import Path
 
-from devlog.cli import repos
+from devlog.cli import notes, repos
 from devlog.cli.context import Context
 from devlog.collectors.base import Collector, run_command
-from devlog.collectors.git import current_branch
-from devlog.collectors.registry import INBOX_NAME, build_collectors, collect_events
-from devlog.config import DEFAULT_CONFIG_PATH, Config, load_config
+from devlog.collectors.registry import build_collectors, collect_events
+from devlog.config import DEFAULT_CONFIG_PATH, Config
 from devlog.drafts import (
     DraftResult,
     EntryEditedError,
@@ -27,18 +24,9 @@ from devlog.drafts import (
 )
 from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
 from devlog.events import write_events
-from devlog.inbox import (
-    InboxError,
-    Note,
-    OpenEditor,
-    note_from_editor,
-    note_repo,
-    notes_between,
-    write_note,
-)
+from devlog.inbox import OpenEditor
 from devlog.llm import LLMClient, LLMError, Usage, connect_anthropic
 from devlog.stats import journal_stats, total
-from devlog.week import last_complete_week, week_bounds, week_of
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -58,13 +46,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "collect": "gather a week's events",
         "draft": "write the week's draft entry",
         "evaluate": "check a draft's commits and score it against the gold entry",
-        "note": "add a note to the inbox",
-        "notes": "show a week's notes",
         "pick": "try the selection prompt on the week's claims",
         "sample": "try the summary prompt on a few of the week's threads",
         "stats": "show how much of each draft you kept",
     }
     parsers = {name: commands.add_parser(name, help=text) for name, text in helps.items()}
+    notes.register(commands)
     repos.register(commands)
     for name in ("collect", "draft", "evaluate", "pick", "sample"):
         parsers[name].add_argument(
@@ -72,21 +59,6 @@ def _build_parser() -> argparse.ArgumentParser:
         )
     parsers["draft"].add_argument(
         "--overwrite", action="store_true", help="replace an entry you have edited"
-    )
-    parsers["note"].add_argument(
-        "text", nargs="*", help="the note (default: read from standard input)"
-    )
-    parsers["note"].add_argument(
-        "--edit", action="store_true", help="write the note in the editor of $VISUAL or $EDITOR"
-    )
-    parsers["note"].add_argument(
-        "--repo", help="the repo the note is about (default: the repo of the current folder)"
-    )
-    parsers["note"].add_argument(
-        "--branch", help="the branch the note is about (default: the branch that repo is on)"
-    )
-    parsers["notes"].add_argument(
-        "--week", help="ISO week such as 2026-W47 (default: the current week)"
     )
     parsers["pick"].add_argument(
         "--again",
@@ -157,23 +129,6 @@ def _show_progress(done: int, total: int) -> None:
     print(f"  {done}/{total} threads summarised", file=sys.stderr)
 
 
-def _load(parser: argparse.ArgumentParser, path: Path) -> Config:
-    try:
-        return load_config(path)
-    except (OSError, ValueError) as error:
-        parser.error(str(error))
-
-
-def _week(
-    parser: argparse.ArgumentParser, given: str | None, today: date
-) -> tuple[str, datetime, datetime]:
-    week = given or last_complete_week(today)
-    try:
-        return week, *week_bounds(week)
-    except ValueError as error:
-        parser.error(str(error))
-
-
 def _draft(
     parser: argparse.ArgumentParser, week: str, config: Config, llm: LLMClient, overwrite: bool
 ) -> int:
@@ -240,62 +195,8 @@ def _report_evaluation(week: str, result: Evaluation) -> int:
     return 1 if statuses[LinkStatus.BROKEN] else 0
 
 
-def _note(
-    parser: argparse.ArgumentParser,
-    config: Config,
-    args: argparse.Namespace,
-    today: date,
-    edit: OpenEditor,
-) -> int:
-    inbox = config.journal / INBOX_NAME
-    try:
-        repo = note_repo(config.repos, Path.cwd(), args.repo)
-        branch = args.branch or (current_branch(run_command, repo) if repo else None)
-        name = repo.name if repo else None
-        write_note(inbox, _written(args.text, args.edit, edit), today, name, branch)
-    except ValueError as error:
-        parser.error(str(error))
-    print(f"note added to {inbox} (repo: {name or 'none'}, branch: {branch or 'none'})")
-    return 0
-
-
-def _written(words: Sequence[str], in_editor: bool, edit: OpenEditor) -> str:
-    if not in_editor:
-        return " ".join(words) or sys.stdin.read()
-    if words:
-        raise ValueError("give the note as words or with --edit, not both")
-    return note_from_editor(os.environ.get("VISUAL") or os.environ.get("EDITOR"), edit)
-
-
 def _open_editor(command: Sequence[str]) -> None:
     subprocess.run(command, check=True)
-
-
-def _notes(
-    parser: argparse.ArgumentParser, config: Config, week: str, start: datetime, end: datetime
-) -> int:
-    inbox = config.journal / INBOX_NAME
-    repos = [repo.name for repo in config.repos]
-    try:
-        notes = notes_between(inbox, repos, start.date(), end.date())
-    except InboxError as error:
-        parser.error(f"{inbox}: {error}")
-    if not notes:
-        print(f"{week}: no notes")
-        return 0
-    print(week)
-    for day, of_day in groupby(notes, key=lambda note: note.day):
-        print(f"{day:%a %Y-%m-%d}")
-        for note in of_day:
-            print(_note_text(note))
-    return 0
-
-
-def _note_text(note: Note) -> str:
-    names = " ".join(name for name in (note.repo, note.branch) if name)
-    prefix = f"[{names}] " if names else ""
-    further = [f"    {line}" for line in note.body.splitlines()]
-    return "\n".join([f"  - {prefix}{note.title}", *further])
 
 
 def _tokens(usage: Usage) -> str:
@@ -318,15 +219,11 @@ def main(
 
 
 def _other_commands(context: Context) -> int:
-    parser, args, today = context.parser, context.args, context.today
-    config = _load(parser, args.config)
+    parser, args = context.parser, context.args
+    config = context.config()
     if args.command == "stats":
         return _stats(config.journal)
-    if args.command == "note":
-        return _note(parser, config, args, today, context.edit)
-    if args.command == "notes":
-        return _notes(parser, config, *_week(parser, args.week or week_of(today), today))
-    week, start, end = _week(parser, args.week, today)
+    week, start, end = context.week()
     if args.command == "collect":
         return _collect(week, config, context.build(config), start, end)
     if args.command == "evaluate":
