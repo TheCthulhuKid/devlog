@@ -14,7 +14,14 @@ from pathlib import Path
 from devlog.collectors.base import Collector, run_command
 from devlog.collectors.git import current_branch
 from devlog.collectors.registry import INBOX_NAME, build_collectors, collect_events
-from devlog.config import DEFAULT_CONFIG_PATH, Config, load_config
+from devlog.config import (
+    DEFAULT_CONFIG_PATH,
+    Config,
+    add_repo,
+    listed_repos,
+    load_config,
+    remove_repo,
+)
 from devlog.drafts import (
     DraftResult,
     EntryEditedError,
@@ -58,6 +65,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "note": "add a note to the inbox",
         "notes": "show a week's notes",
         "pick": "try the selection prompt on the week's claims",
+        "repos": "list, add or remove the repos devlog reads",
         "sample": "try the summary prompt on a few of the week's threads",
         "stats": "show how much of each draft you kept",
     }
@@ -89,6 +97,17 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ask the pick afresh instead of reusing its saved answer, and don't save it",
     )
+    actions = parsers["repos"].add_subparsers(dest="action")
+    add = actions.add_parser("add", help="read a repo from now on")
+    add.add_argument(
+        "path",
+        nargs="?",
+        type=Path,
+        default=Path("."),
+        help="the repo's top folder (default: the current folder)",
+    )
+    remove = actions.add_parser("remove", help="stop reading a repo")
+    remove.add_argument("name", help="its folder name, or its path when two repos share a name")
     parsers["sample"].add_argument(
         "--again",
         action="store_true",
@@ -294,6 +313,39 @@ def _note_text(note: Note) -> str:
     return "\n".join([f"  - {prefix}{note.title}", *further])
 
 
+def _repos(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    try:
+        if args.action == "add":
+            return _add_repo(args.config, args.path)
+        if args.action == "remove":
+            return _remove_repo(args.config, args.name)
+        return _list_repos(args.config)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+
+def _list_repos(path: Path) -> int:
+    repos = listed_repos(path)
+    if not repos:
+        print(f"no repos in {path}")
+        return 0
+    width = max(len(repo.name) for repo in repos)
+    for repo in repos:
+        missing = "" if repo.expanduser().is_dir() else "  (missing)"
+        print(f"{repo.name:<{width}}   {repo}{missing}")
+    return 0
+
+
+def _add_repo(path: Path, folder: Path) -> int:
+    print(f"{add_repo(path, folder)} added to {path}")
+    return 0
+
+
+def _remove_repo(path: Path, name: str) -> int:
+    print(f"{remove_repo(path, name)} removed from {path}")
+    return 0
+
+
 def _tokens(usage: Usage) -> str:
     return f"tokens: {usage.input:,} in ({usage.cached:,} from cache), {usage.output:,} out"
 
@@ -309,6 +361,8 @@ def main(
     """Run the command line. `today`, `build`, `connect` and `edit` are only passed in by tests."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.command == "repos":
+        return _repos(parser, args)
     config = _load(parser, args.config)
     today = today or date.today()
     if args.command == "stats":

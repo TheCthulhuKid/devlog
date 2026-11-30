@@ -121,6 +121,35 @@ def test_a_week_without_notes_says_so(config_file, capsys):
     assert capsys.readouterr().out == "2026-W47: no notes\n"
 
 
+def test_repos_lists_each_repo_and_marks_a_missing_folder(tmp_path, capsys):
+    (tmp_path / "devlog").mkdir()
+    config = tmp_path / "config.toml"
+    config.write_text(f'repos = ["{tmp_path}/devlog", "{tmp_path}/kult"]\n')
+
+    main(["--config", str(config), "repos"])
+
+    assert capsys.readouterr().out.splitlines() == [
+        f"devlog   {tmp_path}/devlog",
+        f"kult     {tmp_path}/kult  (missing)",
+    ]
+
+
+def test_repos_remove_says_what_was_removed(tmp_path, capsys):
+    config = tmp_path / "config.toml"
+    config.write_text('repos = ["/gone/kult"]\n')
+
+    assert main(["--config", str(config), "repos", "remove", "kult"]) == 0
+    assert "/gone/kult removed" in capsys.readouterr().out
+
+
+def test_repos_add_takes_the_current_folder_by_default(config_file, repo, monkeypatch, capsys):
+    monkeypatch.chdir(repo)
+
+    assert main(["--config", str(config_file), "repos", "add"]) == 0
+    assert f"{repo} added" in capsys.readouterr().out
+    assert tomllib.loads(config_file.read_text())["repos"] == [str(repo)]
+
+
 def test_version_prints_the_version_in_pyproject(capsys):
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     version = tomllib.loads(pyproject.read_text())["project"]["version"]

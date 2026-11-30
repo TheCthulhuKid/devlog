@@ -26,6 +26,7 @@
   and wait for approval.
 - If you're stuck after two attempts at the same problem, stop and report what you tried, rather than
   trying more variations.
+- Suggest using devlog to make notes if you think something is worth learning or remembering.
 
 ## Git
 

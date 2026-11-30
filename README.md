@@ -107,6 +107,9 @@ ignored_files = ["*.snap"]             # optional: extra patterns for files to l
 model = "claude-opus-5-5"              # optional: the Claude model that writes drafts (the default)
 ```
 
+The `repos` list can also be changed with `devlog repos add` and `devlog repos remove` (see
+[repos](#repos)), which keep the file's comments and layout.
+
 Lockfiles, minified files and other generated files are always left out of commits. Claude Code's
 memory notes (`~/.claude/projects/*/memory/`) are never read, even inside a `notes_paths` folder.
 
@@ -151,6 +154,9 @@ devlog stats                    # how much of each week's draft you kept
 devlog evaluate --week 2026-W45 # check a draft's commits and score it against your gold entry
 devlog note "chose FTS5 over embeddings"  # add a note to the inbox, from any folder
 devlog notes                    # this week's inbox notes, day by day
+devlog repos                    # the repos devlog reads
+devlog repos add                # read the repo of the current folder from now on
+devlog repos remove kult        # stop reading a repo
 devlog --version                # the installed version; CHANGELOG.md lists what each one changed
 ```
 
@@ -277,6 +283,26 @@ Wed 2026-11-18
 ```
 
 A week with no notes prints `2026-W47: no notes`.
+
+### repos
+
+`repos` lists the repos in the config file, each with its folder name and its path as written
+there. A repo whose folder no longer exists is marked, and the command still works; every other
+command refuses a config that names a missing folder.
+
+```text
+devlog   ~/projects/devlog
+kult     ~/projects/kult  (missing)
+```
+
+`repos add` adds the repo of the current folder, or of the path given. It takes the repo's top
+folder (the one holding `.git`) and stores a path under your home folder with `~`. It refuses a
+folder that is not a git repo, a repo that is already listed, a folder name another listed repo
+has, and a folder name holding a space or a `]`, which no note could name.
+
+`repos remove <name>` takes a repo out of the list by its folder name. When two repos share a
+name, give the path of one. Neither command creates a config file: write it first, as shown under
+[Configuration](#configuration).
 
 ## Roadmap
 
