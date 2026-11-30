@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from devlog.inbox import note_repo, write_note
+from devlog.inbox import note_repo, notes_between, write_note
 
 TODAY = date(2026, 11, 27)
 
@@ -54,3 +54,14 @@ def test_a_note_belongs_to_the_repo_of_the_folder_it_is_written_in(tmp_path):
 def test_a_repo_that_is_not_configured_is_refused(tmp_path):
     with pytest.raises(ValueError, match="devlgo is not one of your repos"):
         note_repo([tmp_path / "devlog"], tmp_path, given="devlgo")
+
+
+def test_a_weeks_notes_are_read_in_day_order(tmp_path):
+    inbox = tmp_path / "inbox.md"
+    inbox.write_text(
+        "## 2026-11-25\n- later\n\n## 2026-11-20\n- last week\n\n## 2026-11-23\n- earlier\n"
+    )
+
+    notes = notes_between(inbox, [], date(2026, 11, 23), date(2026, 11, 30))
+
+    assert [(note.day.day, note.title) for note in notes] == [(23, "earlier"), (25, "later")]

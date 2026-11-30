@@ -5,9 +5,9 @@ import pytest
 from gitrepo import ALWAYS, commit
 
 from devlog.collectors.base import run_command
-from devlog.collectors.notes import InboxCollector, InboxError, NoteFilesCollector
+from devlog.collectors.notes import InboxCollector, NoteFilesCollector
 from devlog.events import Event
-from devlog.inbox import write_note
+from devlog.inbox import InboxError, write_note
 from devlog.threads import group_events
 
 WEEK = (datetime(2026, 11, 16, tzinfo=UTC), datetime(2026, 11, 23, tzinfo=UTC))

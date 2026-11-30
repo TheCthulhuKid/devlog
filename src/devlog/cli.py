@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from importlib.metadata import version
+from itertools import groupby
 from pathlib import Path
 
 from devlog.collectors.base import Collector, run_command
@@ -22,10 +23,10 @@ from devlog.drafts import (
 )
 from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
 from devlog.events import write_events
-from devlog.inbox import note_repo, write_note
+from devlog.inbox import InboxError, Note, note_repo, notes_between, write_note
 from devlog.llm import LLMClient, LLMError, Usage, connect_anthropic
 from devlog.stats import journal_stats, total
-from devlog.week import last_complete_week, week_bounds
+from devlog.week import last_complete_week, week_bounds, week_of
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -45,6 +46,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "draft": "write the week's draft entry",
         "evaluate": "check a draft's commits and score it against the gold entry",
         "note": "add a note to the inbox",
+        "notes": "show a week's notes",
         "pick": "try the selection prompt on the week's claims",
         "sample": "try the summary prompt on a few of the week's threads",
         "stats": "show how much of each draft you kept",
@@ -65,6 +67,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parsers["note"].add_argument(
         "--branch", help="the branch the note is about (default: the branch that repo is on)"
+    )
+    parsers["notes"].add_argument(
+        "--week", help="ISO week such as 2026-W47 (default: the current week)"
     )
     parsers["pick"].add_argument(
         "--again",
@@ -239,6 +244,33 @@ def _note(
     return 0
 
 
+def _notes(
+    parser: argparse.ArgumentParser, config: Config, week: str, start: datetime, end: datetime
+) -> int:
+    inbox = config.journal / INBOX_NAME
+    repos = [repo.name for repo in config.repos]
+    try:
+        notes = notes_between(inbox, repos, start.date(), end.date())
+    except InboxError as error:
+        parser.error(f"{inbox}: {error}")
+    if not notes:
+        print(f"{week}: no notes")
+        return 0
+    print(week)
+    for day, of_day in groupby(notes, key=lambda note: note.day):
+        print(f"{day:%a %Y-%m-%d}")
+        for note in of_day:
+            print(_note_text(note))
+    return 0
+
+
+def _note_text(note: Note) -> str:
+    names = " ".join(name for name in (note.repo, note.branch) if name)
+    prefix = f"[{names}] " if names else ""
+    further = [f"    {line}" for line in note.body.splitlines()]
+    return "\n".join([f"  - {prefix}{note.title}", *further])
+
+
 def _tokens(usage: Usage) -> str:
     return f"tokens: {usage.input:,} in ({usage.cached:,} from cache), {usage.output:,} out"
 
@@ -259,6 +291,8 @@ def main(
         return _stats(config.journal)
     if args.command == "note":
         return _note(parser, config, args.text, args.repo, args.branch, today)
+    if args.command == "notes":
+        return _notes(parser, config, *_week(parser, args.week or week_of(today), today))
     week, start, end = _week(parser, args.week, today)
     if args.command == "collect":
         return _collect(week, config, build(config), start, end)

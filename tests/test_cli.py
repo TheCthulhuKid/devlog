@@ -83,6 +83,29 @@ def test_note_reads_standard_input_when_no_text_is_given(config_file, monkeypatc
     assert note(config_file) == "## 2026-11-27\n- chose FTS5\n"
 
 
+def test_a_weeks_notes_are_listed_under_their_day(inside_repo, capsys):
+    name = inside_repo.parent.name
+    (inside_repo.parent / "inbox.md").write_text(
+        "## 2026-11-20\n- last week\n\n"
+        f"## 2026-11-24\n- [{name} search] chose FTS5\n  it needs no server\n"
+    )
+
+    main(["--config", str(inside_repo), "notes"], today=date(2026, 11, 27))
+
+    assert capsys.readouterr().out.splitlines() == [
+        "2026-W48",
+        "Tue 2026-11-24",
+        f"  - [{name} search] chose FTS5",
+        "    it needs no server",
+    ]
+
+
+def test_a_week_without_notes_says_so(config_file, capsys):
+    main(["--config", str(config_file), "notes", "--week", "2026-W47"])
+
+    assert capsys.readouterr().out == "2026-W47: no notes\n"
+
+
 def test_version_prints_the_version_in_pyproject(capsys):
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     version = tomllib.loads(pyproject.read_text())["project"]["version"]

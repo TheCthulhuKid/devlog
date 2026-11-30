@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [Unreleased]
+
+### Added
+
+- `devlog notes` prints a week's inbox notes under their day, each with its repo and branch. Its
+  default is the current week; `--week` names another.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added
