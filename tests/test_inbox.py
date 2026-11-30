@@ -75,6 +75,15 @@ def test_a_weeks_notes_are_read_in_day_order(tmp_path):
     assert [(note.day.day, note.title) for note in notes] == [(23, "earlier"), (25, "later")]
 
 
+def test_a_notes_title_has_no_trailing_spaces(tmp_path):
+    inbox = tmp_path / "inbox.md"
+    inbox.write_text("## 2026-11-24\n- chose FTS5 \t\n")
+
+    [note] = read_notes(inbox, [])
+
+    assert note.title == "chose FTS5"
+
+
 def test_an_impossible_date_heading_is_reported_with_its_line(tmp_path):
     inbox = tmp_path / "inbox.md"
     inbox.write_text("## 2026-11-24\n- fine\n\n## 2026-13-45\n- lost\n")
