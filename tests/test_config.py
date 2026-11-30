@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from devlog.config import listed_repos, load_config, remove_repo
+from devlog.config import add_repo, listed_repos, load_config, remove_repo
 
 
 def test_config_with_a_missing_repo_path_is_rejected(tmp_path):
@@ -37,3 +37,23 @@ def test_removing_a_repo_keeps_the_files_comments(two_repos):
 def test_removing_an_unknown_repo_is_refused(two_repos):
     with pytest.raises(ValueError, match="bake-off is not a repo"):
         remove_repo(two_repos, "bake-off")
+
+
+def test_an_added_repo_under_home_is_stored_with_a_tilde(two_repos, repo, monkeypatch):
+    monkeypatch.setenv("HOME", str(repo.parent))
+
+    add_repo(two_repos, repo)
+
+    assert listed_repos(two_repos)[-1] == Path("~", repo.name)
+
+
+def test_a_folder_that_is_no_git_repo_is_not_added(two_repos, tmp_path):
+    with pytest.raises(ValueError, match="not the top folder of a git repo"):
+        add_repo(two_repos, tmp_path)
+
+
+def test_a_repo_already_listed_is_not_added(two_repos, repo):
+    add_repo(two_repos, repo)
+
+    with pytest.raises(ValueError, match="already listed"):
+        add_repo(two_repos, repo)

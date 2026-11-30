@@ -142,6 +142,14 @@ def test_repos_remove_says_what_was_removed(tmp_path, capsys):
     assert "/gone/kult removed" in capsys.readouterr().out
 
 
+def test_repos_add_takes_the_current_folder_by_default(config_file, repo, monkeypatch, capsys):
+    monkeypatch.chdir(repo)
+
+    assert main(["--config", str(config_file), "repos", "add"]) == 0
+    assert f"{repo} added" in capsys.readouterr().out
+    assert tomllib.loads(config_file.read_text())["repos"] == [str(repo)]
+
+
 def test_version_prints_the_version_in_pyproject(capsys):
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     version = tomllib.loads(pyproject.read_text())["project"]["version"]

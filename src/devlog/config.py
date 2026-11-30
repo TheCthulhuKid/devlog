@@ -1,11 +1,13 @@
 """The user's configuration: which repos, notes and journal devlog works with."""
 
 import tomllib
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
 import tomlkit
 from pydantic import AfterValidator, BaseModel, ConfigDict
+from tomlkit import TOMLDocument
 
 DEFAULT_CONFIG_PATH = Path("~/.config/devlog/config.toml")
 
@@ -41,11 +43,18 @@ def load_config(path: Path) -> Config:
 
 def listed_repos(path: Path) -> list[Path]:
     """The repos in the config file at `path` as written there. A folder may be gone."""
-    with path.expanduser().open("rb") as file:
-        settings = tomllib.load(file)
-    if "repos" not in settings:
-        raise ValueError(f"{path} has no repos list")
-    return [Path(repo) for repo in settings["repos"]]
+    return [Path(repo) for repo in _document(path)["repos"]]
+
+
+def add_repo(path: Path, folder: Path) -> Path:
+    """Add the git repo at `folder` to the config file at `path` and return the path written."""
+    folder = folder.expanduser().resolve()
+    document = _document(path)
+    _check_addable(folder, [Path(repo) for repo in document["repos"]])
+    written = _with_tilde(folder)
+    document["repos"].append(str(written))
+    path.expanduser().write_text(tomlkit.dumps(document))
+    return written
 
 
 def remove_repo(path: Path, name: str) -> Path:
@@ -53,17 +62,43 @@ def remove_repo(path: Path, name: str) -> Path:
 
     `name` is the repo's folder name, or its path when two repos share a name.
     """
-    path = path.expanduser()
-    document = tomlkit.parse(path.read_text())
+    document = _document(path)
     repos = document["repos"]
     matches = [repo for repo in repos if _is_called(repo, name)]
     if not matches:
         raise ValueError(f"{name} is not a repo in {path}")
     if len(matches) > 1:
-        raise ValueError(f"{name} names {len(matches)} repos, five the path of one")
+        raise ValueError(f"{name} names {len(matches)} repos, give the path of one")
     repos.remove(matches[0])
-    path.write_text(tomlkit.dumps(document))
+    path.expanduser().write_text(tomlkit.dumps(document))
     return Path(matches[0])
+
+
+def _document(path: Path) -> TOMLDocument:
+    path = path.expanduser()
+    if not path.is_file():
+        raise ValueError(f"{path} does not exist; the README shows what a config file holds")
+    document = tomlkit.parse(path.read_text())
+    if "repos" not in document:
+        raise ValueError(f"{path} has no repos list")
+    return document
+
+
+def _check_addable(folder: Path, listed: Sequence[Path]) -> None:
+    if not (folder / ".git").exists():
+        raise ValueError(f"{folder} is not the top folder of a git repo")
+    if " " in folder.name or "]" in folder.name:
+        raise ValueError(f"{folder.name} holds a space or ], so no note could name this repo")
+    for other in listed:
+        if other.expanduser().resolve() == folder:
+            raise ValueError(f"{folder} is already listed")
+        if other.name == folder.name:
+            raise ValueError(f"{other} is already listed under the name {folder.name}")
+
+
+def _with_tilde(folder: Path) -> Path:
+    home = Path.home().resolve()
+    return Path("~", folder.relative_to(home)) if folder.is_relative_to(home) else folder
 
 
 def _is_called(repo: str, name: str) -> bool:
