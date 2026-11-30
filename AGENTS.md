@@ -114,6 +114,10 @@ entry, not to specify every edge case. Keep them fewer and shorter than the code
   Read it from the code when it changes as part of routine work (the pick's `TARGET`).
 - Every test must fail when its behaviour breaks: no `is not None`, nothing that repeats the
   implementation.
+- Compare a whole text only when the text is the contract: a file format that is read back (the
+  inbox) or a line of an entry. For printed output, reports and messages, assert on the fact (a
+  name, a count or a path is in the output), so a change of wording or spacing does not fail a
+  test.
 - If a change adds more test lines than code lines, cut the tests back before reporting.
 - Coverage stays at or above 80% (enforced in CI). It is a floor, not a target.
 - For a new feature, list the planned test names in the plan before writing them.

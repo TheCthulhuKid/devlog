@@ -85,7 +85,8 @@ def test_claim_without_evidence_is_dropped():
     [(_, summary)], report = drop_unsupported([summarised(supported, bare)])
 
     assert summary.claims == (supported,)
-    assert report == ["- shortener-1: Redis was too slow. (no evidence)"]
+    [line] = report
+    assert "Redis was too slow." in line and "no evidence" in line
 
 
 def test_claim_citing_an_unknown_link_is_dropped_and_reported():
@@ -94,4 +95,5 @@ def test_claim_citing_an_unknown_link_is_dropped_and_reported():
     [(_, summary)], report = drop_unsupported([summarised(invented)])
 
     assert summary.claims == ()
-    assert report == [f"- shortener-1: Reverted the cache. (not in its thread: {COMMIT})"]
+    [line] = report
+    assert "Reverted the cache." in line and COMMIT in line
