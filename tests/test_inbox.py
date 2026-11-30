@@ -1,8 +1,16 @@
+import subprocess
 from datetime import date
 
 import pytest
 
-from devlog.inbox import InboxError, note_repo, notes_between, read_notes, write_note
+from devlog.inbox import (
+    InboxError,
+    note_from_editor,
+    note_repo,
+    notes_between,
+    read_notes,
+    write_note,
+)
 
 TODAY = date(2026, 11, 27)
 
@@ -82,3 +90,16 @@ def test_an_empty_bullet_is_reported_with_its_line(tmp_path):
         inbox.write_text(f"## 2026-11-24\n- fine\n{empty}\n")
         with pytest.raises(InboxError, match="line 3: this bullet is empty"):
             read_notes(inbox, [])
+
+
+def test_no_editor_set_is_refused():
+    with pytest.raises(ValueError, match="set VISUAL or EDITOR"):
+        note_from_editor(None, lambda command: None)
+
+
+def test_an_editor_that_ends_with_an_error_is_refused():
+    def fail(command):
+        raise subprocess.CalledProcessError(1, command)
+
+    with pytest.raises(ValueError, match="no note was added"):
+        note_from_editor("vim", fail)

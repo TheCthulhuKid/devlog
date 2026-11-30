@@ -1,7 +1,10 @@
 """Reads and writes the inbox file, in the format the user types by hand."""
 
 import re
-from collections.abc import Collection, Sequence
+import shlex
+import subprocess
+import tempfile
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -10,6 +13,8 @@ _HEADING = re.compile(r"#{1,6}\s+(?P<title>.*?)\s*")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _BULLET = re.compile(r"[-*+](?:\s+|$)")
 _REPO_PREFIX = re.compile(r"\[(?P<repo>[^]\s]+)(?:\s+(?P<branch>[^]\s]+))?]\s+")
+
+type OpenEditor = Callable[[[Sequence[str]]], object]
 
 
 class InboxError(ValueError):
@@ -68,6 +73,24 @@ def write_note(
     addition = _addition(existing, _bullet(note, _prefix(repo, branch)), day)
     with inbox.open("a", encoding="utf-8") as file:
         file.write(addition)
+
+
+def note_from_editor(editor: str | None, open_editor: OpenEditor) -> str:
+    """Return the text saved in the `editor`, which is opened on an empty temporary file.
+
+    `editor` is a command such as `code --wait`; `open_editor` runs it with the file added.
+    Raises `ValueError` if no editor is set, or it cannot be started or ends with an error.
+    """
+    if not editor:
+        raise ValueError("no editor is set: set VISUAL or EDITOR")
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / "note.md"
+        file.touch()
+        try:
+            open_editor([*shlex.split(editor), str(file)])
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"no note was added: {error}") from error
+        return file.read_text(encoding="utf-8")
 
 
 def _addition(existing: str, bullet: str, day: date) -> str:
