@@ -125,8 +125,7 @@ def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
     for number, line in enumerate(text.splitlines(), start=1):
         heading = _HEADING.fullmatch(line)
         if heading:
-            title = heading["title"]
-            day = date.fromisoformat(title) if _DATE.fullmatch(title) else None
+            day = _heading_day(heading["title"], number)
             in_note = False
             continue
         bullet = _BULLET.match(line)
@@ -140,3 +139,12 @@ def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
         elif in_note and line.strip():
             notes[-1][1].append(line.strip())
     return notes
+
+
+def _heading_day(title: str, number: int) -> date | None:
+    if not _DATE.fullmatch(title):
+        return None
+    try:
+        return date.fromisoformat(title)
+    except ValueError as error:
+        raise InboxError(f"line {number}: {title} is not a date") from error
