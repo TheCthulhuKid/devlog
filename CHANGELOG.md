@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [0.4.1] - 2026-11-30
+
+### Changed
+
+- `devlog --help` lists the commands in the order they are used (collect, draft, sample, pick,
+  evaluate, stats, note, notes, repos), no longer alphabetically.
+
+### Fixed
+
+- A note's title no longer keeps spaces or tabs typed after its text in the inbox.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added
