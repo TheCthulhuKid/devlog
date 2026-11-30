@@ -145,6 +145,7 @@ devlog pick --week 2026-W47 --again  # ask the pick afresh, to see how much it v
 devlog stats                    # how much of each week's draft you kept
 devlog evaluate --week 2026-W45 # check a draft's commits and score it against your gold entry
 devlog note "chose FTS5 over embeddings"  # add a note to the inbox, from any folder
+devlog notes                    # this week's inbox notes, day by day
 devlog --version                # the installed version; CHANGELOG.md lists what each one changed
 ```
 
@@ -250,6 +251,23 @@ with none, it is read from standard input, and every further line stays part of 
 Run inside one of your `repos`, the note names that repo and the branch it is on (`[devlog search]`),
 so `collect` puts it with that branch's work. `--repo` names another of your repos and `--branch`
 another branch. Outside every repo the note has neither.
+
+### notes
+
+`notes` prints the inbox notes of a week under their day, each with its repo and branch, so you can
+see what is already noted without opening `inbox.md`. It only reads. Unlike the other commands, its
+default is the week today falls in; `--week` names another.
+
+```text
+2026-W47
+Wed 2026-11-18
+  - Caching was a dead end
+    Invalidation cost more than it saved.
+  - Ask about rate limits
+  - [devlog search] Chose FTS5 over embeddings
+```
+
+A week with no notes prints `2026-W47: no notes`.
 
 ## Roadmap
 

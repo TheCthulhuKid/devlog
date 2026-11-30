@@ -23,7 +23,12 @@ def week_bounds(week: str, tz: tzinfo | None = None) -> tuple[datetime, datetime
     return start, end
 
 
+def week_of(day: date) -> str:
+    """Return the ISO week `day` is in."""
+    year, number, _ = day.isocalendar()
+    return f"{year}-W{number:02d}"
+
+
 def last_complete_week(today: date) -> str:
     """Return the ISO week before the one `today` falls in."""
-    year, number, _ = (today - timedelta(weeks=1)).isocalendar()
-    return f"{year}-W{number:02d}"
+    return week_of(today - timedelta(weeks=1))

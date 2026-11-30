@@ -40,6 +40,12 @@ def read_notes(inbox: Path, repos: Collection[str]) -> list[Note]:
     return [_note(day, lines, repos) for day, lines in _dated_notes(text)]
 
 
+def notes_between(inbox: Path, repos: Collection[str], start: date, end: date) -> list[Note]:
+    """Return the notes of `read_notes` dated in `start <= day < end`, oldest day first."""
+    notes = [note for note in read_notes(inbox, repos) if start <= note.day < end]
+    return sorted(notes, key=lambda note: note.day)
+
+
 def note_repo(repos: Sequence[Path], folder: Path, given: str | None = None) -> Path | None:
     """Return the repo a note is about: the one named `given`, or the one that holds `folder`."""
     if given is None:
