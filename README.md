@@ -113,7 +113,12 @@ memory notes (`~/.claude/projects/*/memory/`) are never read, even inside a `not
 ## Inbox notes
 
 Quick thoughts go in `inbox.md` in the journal folder. Each bullet under a date heading is one note; lines
-after a bullet belong to it. A bullet with no date heading above it is an error, so no note is lost.
+after a bullet belong to it, also after a blank line. Text under a date before its first bullet is a
+note of its own.
+
+A heading that is not a date ends the day above it: text under it is ignored, and a bullet under it
+is an error, as is a bullet with no heading above it, so no note is lost. An empty bullet and a date
+that does not exist (`## 2026-13-45`) are errors too. Each error names the line.
 
 ```markdown
 ## 2026-11-18

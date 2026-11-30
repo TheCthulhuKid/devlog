@@ -9,6 +9,15 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 - `devlog notes` prints a week's inbox notes under their day, each with its repo and branch. Its
   default is the current week; `--week` names another.
 
+### Changed
+
+- An empty bullet in the inbox (`-` with nothing after it) is an error that names its line.
+  Before, it was collected as an empty note.
+
+### Fixed
+
+- A date heading in the inbox that is no date (`## 2026-13-45`) is reported with its line.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added
