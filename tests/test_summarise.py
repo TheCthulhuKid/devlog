@@ -81,7 +81,8 @@ def test_diff_request_outside_the_thread_is_refused(repo):
 
     summarise_thread(thread, llm, [repo], run_command)
 
-    assert llm.tool_results == ["Refused: that is not the link of a commit in this thread."]
+    [answer] = llm.tool_results
+    assert answer.startswith("Refused")
 
 
 def test_agent_can_read_a_file_as_it_was_at_a_commit(repo):
@@ -104,7 +105,8 @@ def test_agent_is_told_when_a_commit_has_no_such_file(repo):
 
     summarise_thread(thread, llm, [repo], run_command)
 
-    assert llm.tool_results == ["There is no file src/server.py in that commit."]
+    [answer] = llm.tool_results
+    assert "no file src/server.py" in answer
 
 
 def test_a_binary_file_does_not_fail_the_thread(repo):

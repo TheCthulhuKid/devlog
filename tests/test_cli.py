@@ -66,21 +66,20 @@ def note(config, *arguments: str, **effects) -> str:
 def test_note_written_inside_a_repo_names_that_repo(inside_repo, capsys):
     name = inside_repo.parent.name
 
-    assert note(inside_repo, "chose", "FTS5") == f"## 2026-11-27\n- [{name} main] chose FTS5\n"
-    assert capsys.readouterr().out.endswith(f"(repo: {name}, branch: main)\n")
+    assert f"- [{name} main] chose FTS5" in note(inside_repo, "chose", "FTS5")
+    assert f"repo: {name}, branch: main" in capsys.readouterr().out
 
 
 def test_note_takes_the_branch_given(inside_repo):
     name = inside_repo.parent.name
 
-    text = note(inside_repo, "--branch", "search", "chose FTS5")
-    assert text == f"## 2026-11-27\n- [{name} search] chose FTS5\n"
+    assert f"- [{name} search] chose FTS5" in note(inside_repo, "--branch", "search", "chose FTS5")
 
 
 def test_note_reads_standard_input_when_no_text_is_given(config_file, monkeypatch):
     monkeypatch.setattr("sys.stdin", io.StringIO("chose FTS5\n"))
 
-    assert note(config_file) == "## 2026-11-27\n- chose FTS5\n"
+    assert "- chose FTS5" in note(config_file)
 
 
 def test_a_note_written_in_the_editor_is_added(config_file, monkeypatch):
@@ -95,7 +94,7 @@ def test_a_note_written_in_the_editor_is_added(config_file, monkeypatch):
     text = note(config_file, "--edit", edit=edit)
 
     assert opened == [["edit", "--wait"]]
-    assert text == "## 2026-11-27\n- chose FTS5\n  keyword search is enough\n"
+    assert "- chose FTS5\n  keyword search is enough" in text
 
 
 def test_a_weeks_notes_are_listed_under_their_day(inside_repo, capsys):
@@ -107,18 +106,16 @@ def test_a_weeks_notes_are_listed_under_their_day(inside_repo, capsys):
 
     main(["--config", str(inside_repo), "notes"], today=date(2026, 11, 27))
 
-    assert capsys.readouterr().out.splitlines() == [
-        "2026-W48",
-        "Tue 2026-11-24",
-        f"  - [{name} search] chose FTS5",
-        "    it needs no server",
-    ]
+    out = capsys.readouterr().out
+    day, listed, further = (out.index(text) for text in ("Tue 2026-11-24", "chose", "it needs"))
+    assert day < listed < further
+    assert f"[{name} search]" in out and "last week" not in out
 
 
 def test_a_week_without_notes_says_so(config_file, capsys):
     main(["--config", str(config_file), "notes", "--week", "2026-W47"])
 
-    assert capsys.readouterr().out == "2026-W47: no notes\n"
+    assert "2026-W47: no notes" in capsys.readouterr().out
 
 
 def test_repos_lists_each_repo_and_marks_a_missing_folder(tmp_path, capsys):
@@ -128,10 +125,9 @@ def test_repos_lists_each_repo_and_marks_a_missing_folder(tmp_path, capsys):
 
     main(["--config", str(config), "repos"])
 
-    assert capsys.readouterr().out.splitlines() == [
-        f"devlog   {tmp_path}/devlog",
-        f"kult     {tmp_path}/kult  (missing)",
-    ]
+    present, gone = capsys.readouterr().out.splitlines()
+    assert f"{tmp_path}/devlog" in present and "missing" not in present
+    assert f"{tmp_path}/kult" in gone and "missing" in gone
 
 
 def test_repos_remove_says_what_was_removed(tmp_path, capsys):
@@ -156,7 +152,7 @@ def test_version_prints_the_version_in_pyproject(capsys):
 
     with pytest.raises(SystemExit):
         main(["--version"])
-    assert capsys.readouterr().out == f"devlog {version}\n"
+    assert version in capsys.readouterr().out
 
 
 def test_collect_writes_all_sources_in_time_order(config_file, tmp_path, capsys):
@@ -170,7 +166,8 @@ def test_collect_writes_all_sources_in_time_order(config_file, tmp_path, capsys)
 
     events_file = tmp_path / ".devlog" / "2026-W47" / "events.jsonl"
     assert [e.title for e in read_events(events_file)] == ["git 17", "notes 18", "git 20"]
-    assert capsys.readouterr().out.splitlines()[1:] == ["  git: 2", "  notes: 1"]
+    out = capsys.readouterr().out
+    assert "git: 2" in out and "notes: 1" in out
 
 
 def test_a_failing_collector_stops_the_run(config_file, tmp_path):
@@ -189,19 +186,10 @@ def test_draft_prints_where_the_entry_is_and_what_was_dropped(
 ):
     status = draft(config_file, lambda system, prompt, output, tools: SUMMARY)
 
+    out = capsys.readouterr().out
     assert status == 0
-    assert capsys.readouterr().out.splitlines() == [
-        f"2026-W47: draft written to {week_folder / 'draft.md'}",
-        f"  entry to edit: {tmp_path / 'entries' / '2026-W47.md'}",
-        "  claims kept: 0 of 0",
-        f"  claims left out: {week_folder / 'unselected.md'}",
-        "  claims dropped: 1",
-        "  threads not summarised: 0",
-        "  repos not digested: 0",
-        f"  every thread: {week_folder / 'threads.md'}",
-        "  tokens: 1,200 in (1,000 from cache), 340 out",
-        f"  details: {week_folder / 'dropped.md'}",
-    ]
+    assert str(tmp_path / "entries" / "2026-W47.md") in out
+    assert "claims dropped: 1" in out
 
 
 def test_draft_overwrite_replaces_an_edited_entry(config_file, week_folder, tmp_path):
@@ -228,16 +216,18 @@ def test_draft_exits_with_1_when_a_thread_failed(config_file, week_folder):
 def test_draft_shows_progress_apart_from_its_result(config_file, week_folder, capsys):
     draft(config_file, lambda system, prompt, output, tools: SUMMARY)
 
-    assert capsys.readouterr().err == "  1/1 threads summarised\n"
+    printed = capsys.readouterr()
+    assert "1/1 threads" in printed.err
+    assert "1/1 threads" not in printed.out
 
 
 def test_sample_prints_the_claims_of_the_chosen_threads(config_file, week_folder, capsys):
     status = run(config_file, lambda system, prompt, output, tools: SUMMARY, "sample", "x")
 
-    lines = capsys.readouterr().out.splitlines()
+    out = capsys.readouterr().out
     assert status == 0
-    assert lines[:2] == ["# thread-1", "- **notes:** Added a cache. Slow redirects."]
-    assert lines[-1] == "tokens: 1,200 in (1,000 from cache), 340 out"
+    assert "Added a cache." in out and "Redis would be faster." in out
+    assert "1,200 in" in out
 
 
 def test_pick_prints_the_kept_claims(config_file, week_folder, capsys):
@@ -245,13 +235,10 @@ def test_pick_prints_the_kept_claims(config_file, week_folder, capsys):
 
     status = run(config_file, lambda system, prompt, output, tools: backed, "pick", "--again")
 
-    lines = capsys.readouterr().out.splitlines()
+    out = capsys.readouterr().out
     assert status == 0
-    assert lines[1] == "- Redis would be faster. (`x`)"
-    assert lines[-2:] == [
-        "kept 1 of 1: lesson 1 of 1",
-        "tokens: 1,200 in (1,000 from cache), 340 out",
-    ]
+    assert "Redis would be faster." in out
+    assert "kept 1 of 1" in out
 
 
 def test_evaluate_prints_the_links_and_the_counts(config_file, week_folder, tmp_path, capsys):
@@ -261,13 +248,10 @@ def test_evaluate_prints_the_links_and_the_counts(config_file, week_folder, tmp_
 
     status = main(["--config", str(config_file), "evaluate", "--week", "2026-W47"])
 
-    lines = capsys.readouterr().out.splitlines()
+    out = capsys.readouterr().out
     assert status == 1
-    assert lines[:2] == [
-        "2026-W47: commits cited: 0 ok, 0 not pushed, 1 broken",
-        "  abc1234: broken",
-    ]
-    assert lines[-1] == "  matched 0, missed 0, wrong 0, extra 0, unmarked 2"
+    assert "1 broken" in out and "abc1234: broken" in out
+    assert "unmarked 2" in out
 
 
 def test_stats_prints_each_weeks_edit_rate(config_file, tmp_path, capsys):

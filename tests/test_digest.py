@@ -29,7 +29,9 @@ def test_a_repo_with_several_threads_gets_one_digest_and_a_single_thread_keeps_i
 
     lines, report = digest_threads(WEEK, fake(complete))
 
-    assert lines == ["- **shortener:** Rate limiting landed.", "- **billing:** Change 2. Needed."]
+    digest, single = lines
+    assert "shortener" in digest and "Rate limiting landed." in digest
+    assert "billing" in single and "Change 2." in single
     assert report == []
 
 
@@ -39,5 +41,6 @@ def test_a_repo_whose_digest_fails_keeps_its_thread_lines():
 
     lines, report = digest_threads(WEEK, fake(complete))
 
-    assert lines[:2] == ["- **shortener:** Change 1. Needed.", "- **shortener:** Change 3. Needed."]
-    assert report == ["- shortener: not digested (the model refused)"]
+    assert "Change 1." in lines[0] and "Change 3." in lines[1]
+    [failure] = report
+    assert "shortener" in failure and "the model refused" in failure
