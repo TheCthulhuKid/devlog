@@ -134,6 +134,14 @@ def test_repos_lists_each_repo_and_marks_a_missing_folder(tmp_path, capsys):
     ]
 
 
+def test_repos_remove_says_what_was_removed(tmp_path, capsys):
+    config = tmp_path / "config.toml"
+    config.write_text('repos = ["/gone/kult"]\n')
+
+    assert main(["--config", str(config), "repos", "remove", "kult"]) == 0
+    assert "/gone/kult removed" in capsys.readouterr().out
+
+
 def test_version_prints_the_version_in_pyproject(capsys):
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     version = tomllib.loads(pyproject.read_text())["project"]["version"]

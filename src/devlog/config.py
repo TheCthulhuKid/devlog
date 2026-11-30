@@ -4,6 +4,7 @@ import tomllib
 from pathlib import Path
 from typing import Annotated
 
+import tomlkit
 from pydantic import AfterValidator, BaseModel, ConfigDict
 
 DEFAULT_CONFIG_PATH = Path("~/.config/devlog/config.toml")
@@ -45,3 +46,25 @@ def listed_repos(path: Path) -> list[Path]:
     if "repos" not in settings:
         raise ValueError(f"{path} has no repos list")
     return [Path(repo) for repo in settings["repos"]]
+
+
+def remove_repo(path: Path, name: str) -> Path:
+    """Take the repo called `name` out of the config file at `path` and return its path.
+
+    `name` is the repo's folder name, or its path when two repos share a name.
+    """
+    path = path.expanduser()
+    document = tomlkit.parse(path.read_text())
+    repos = document["repos"]
+    matches = [repo for repo in repos if _is_called(repo, name)]
+    if not matches:
+        raise ValueError(f"{name} is not a repo in {path}")
+    if len(matches) > 1:
+        raise ValueError(f"{name} names {len(matches)} repos, five the path of one")
+    repos.remove(matches[0])
+    path.write_text(tomlkit.dumps(document))
+    return Path(matches[0])
+
+
+def _is_called(repo: str, name: str) -> bool:
+    return name == Path(repo).name or Path(name).expanduser() == Path(repo).expanduser()
