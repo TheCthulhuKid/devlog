@@ -1,6 +1,8 @@
 """The `devlog` command: parses arguments and prints results."""
 
 import argparse
+import os
+import subprocess
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -23,7 +25,15 @@ from devlog.drafts import (
 )
 from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
 from devlog.events import write_events
-from devlog.inbox import InboxError, Note, note_repo, notes_between, write_note
+from devlog.inbox import (
+    InboxError,
+    Note,
+    OpenEditor,
+    note_from_editor,
+    note_repo,
+    notes_between,
+    write_note,
+)
 from devlog.llm import LLMClient, LLMError, Usage, connect_anthropic
 from devlog.stats import journal_stats, total
 from devlog.week import last_complete_week, week_bounds, week_of
@@ -61,6 +71,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parsers["note"].add_argument(
         "text", nargs="*", help="the note (default: read from standard input)"
+    )
+    parsers["note"].add_argument(
+        "--edit", action="store_true", help="write the note in the editor of $VISUAL or $EDITOR"
     )
     parsers["note"].add_argument(
         "--repo", help="the repo the note is about (default: the repo of the current folder)"
@@ -226,22 +239,32 @@ def _report_evaluation(week: str, result: Evaluation) -> int:
 def _note(
     parser: argparse.ArgumentParser,
     config: Config,
-    words: Sequence[str],
-    given_repo: str | None,
-    given_branch: str | None,
+    args: argparse.Namespace,
     today: date,
+    edit: OpenEditor,
 ) -> int:
-    text = " ".join(words) or sys.stdin.read()
     inbox = config.journal / INBOX_NAME
     try:
-        repo = note_repo(config.repos, Path.cwd(), given_repo)
-        branch = given_branch or (current_branch(run_command, repo) if repo else None)
+        repo = note_repo(config.repos, Path.cwd(), args.repo)
+        branch = args.branch or (current_branch(run_command, repo) if repo else None)
         name = repo.name if repo else None
-        write_note(inbox, text, today, name, branch)
+        write_note(inbox, _written(args.text, args.edit, edit), today, name, branch)
     except ValueError as error:
         parser.error(str(error))
     print(f"note added to {inbox} (repo: {name or 'none'}, branch: {branch or 'none'})")
     return 0
+
+
+def _written(words: Sequence[str], in_editor: bool, edit: OpenEditor) -> str:
+    if not in_editor:
+        return " ".join(words) or sys.stdin.read()
+    if words:
+        raise ValueError("give the note as words or with --edit, not both")
+    return note_from_editor(os.environ.get("VISUAL") or os.environ.get("EDITOR"), edit)
+
+
+def _open_editor(command: Sequence[str]) -> None:
+    subprocess.run(command, check=True)
 
 
 def _notes(
@@ -281,8 +304,9 @@ def main(
     today: date | None = None,
     build: Callable[[Config], Sequence[Collector]] = build_collectors,
     connect: Callable[[str], LLMClient] = connect_anthropic,
+    edit: OpenEditor = _open_editor,
 ) -> int:
-    """Run the command line. `today`, `build` and `connect` are only passed in by tests."""
+    """Run the command line. `today`, `build`, `connect` and `edit` are only passed in by tests."""
     parser = _build_parser()
     args = parser.parse_args(argv)
     config = _load(parser, args.config)
@@ -290,7 +314,7 @@ def main(
     if args.command == "stats":
         return _stats(config.journal)
     if args.command == "note":
-        return _note(parser, config, args.text, args.repo, args.branch, today)
+        return _note(parser, config, args, today, edit)
     if args.command == "notes":
         return _notes(parser, config, *_week(parser, args.week or week_of(today), today))
     week, start, end = _week(parser, args.week, today)
