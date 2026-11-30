@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from devlog.inbox import note_repo, notes_between, write_note
+from devlog.inbox import InboxError, note_repo, notes_between, read_notes, write_note
 
 TODAY = date(2026, 11, 27)
 
@@ -65,3 +65,20 @@ def test_a_weeks_notes_are_read_in_day_order(tmp_path):
     notes = notes_between(inbox, [], date(2026, 11, 23), date(2026, 11, 30))
 
     assert [(note.day.day, note.title) for note in notes] == [(23, "earlier"), (25, "later")]
+
+
+def test_an_impossible_date_heading_is_reported_with_its_line(tmp_path):
+    inbox = tmp_path / "inbox.md"
+    inbox.write_text("## 2026-11-24\n- fine\n\n## 2026-13-45\n- lost\n")
+
+    with pytest.raises(InboxError, match="line 4: 2026-13-45 is not a date"):
+        read_notes(inbox, [])
+
+
+def test_an_empty_bullet_is_reported_with_its_line(tmp_path):
+    inbox = tmp_path / "inbox.md"
+
+    for empty in ("- ", "-"):
+        inbox.write_text(f"## 2026-11-24\n- fine\n{empty}\n")
+        with pytest.raises(InboxError, match="line 3: this bullet is empty"):
+            read_notes(inbox, [])

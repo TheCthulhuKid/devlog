@@ -8,12 +8,12 @@ from pathlib import Path
 
 _HEADING = re.compile(r"#{1,6}\s+(?P<title>.*?)\s*")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_BULLET = re.compile(r"[-*+]\s+")
+_BULLET = re.compile(r"[-*+](?:\s+|$)")
 _REPO_PREFIX = re.compile(r"\[(?P<repo>[^]\s]+)(?:\s+(?P<branch>[^]\s]+))?]\s+")
 
 
 class InboxError(ValueError):
-    """The inbox file has a note that cannot be dated."""
+    """The inbox file has a line that cannot be read as a note."""
 
 
 @dataclass(frozen=True)
@@ -32,7 +32,8 @@ def read_notes(inbox: Path, repos: Collection[str]) -> list[Note]:
 
     A note that starts with `[name]`, where `name` is one of `repos`, belongs to that repo.
     A second word given in the brackets is the branch. Any other bracket stays in the title.
-    Raises `InboxError` if a note has no date heading above it.
+    Raises `InboxError`, naming the line, for a note with no date heading above it, a date
+    heading that is not a date and an empty bullet.
     """
     if not inbox.exists():
         return []
@@ -125,8 +126,7 @@ def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
     for number, line in enumerate(text.splitlines(), start=1):
         heading = _HEADING.fullmatch(line)
         if heading:
-            title = heading["title"]
-            day = date.fromisoformat(title) if _DATE.fullmatch(title) else None
+            day = _heading_day(heading["title"], number)
             in_note = False
             continue
         bullet = _BULLET.match(line)
@@ -134,9 +134,20 @@ def _dated_notes(text: str) -> list[tuple[date, list[str]]]:
             if bullet:
                 raise InboxError(f"line {number}: this note has no date heading above it")
             continue
+        if bullet and not line[bullet.end() :]:
+            raise InboxError(f"line {number}: this bullet is empty")
         if bullet or (not in_note and line.strip()):
             notes.append((day, [line[bullet.end() :] if bullet else line.strip()]))
             in_note = True
         elif in_note and line.strip():
             notes[-1][1].append(line.strip())
     return notes
+
+
+def _heading_day(title: str, number: int) -> date | None:
+    if not _DATE.fullmatch(title):
+        return None
+    try:
+        return date.fromisoformat(title)
+    except ValueError as error:
+        raise InboxError(f"line {number}: {title} is not a date") from error
