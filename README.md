@@ -253,6 +253,10 @@ counts. The sheet is never replaced; delete it to start again.
 another day. It only appends, so nothing you typed is changed. The words after `note` are the note;
 with none, it is read from standard input, and every further line stays part of the same note.
 
+For a longer note, `devlog note --edit` opens your editor (`$VISUAL`, else `$EDITOR`, which may hold
+arguments, as in `code --wait`) on an empty file; what you save is the note. Nothing is added if you
+save nothing, if the editor ends with an error or if neither variable is set.
+
 Run inside one of your `repos`, the note names that repo and the branch it is on (`[devlog search]`),
 so `collect` puts it with that branch's work. `--repo` names another of your repos and `--branch`
 another branch. Outside every repo the note has neither.

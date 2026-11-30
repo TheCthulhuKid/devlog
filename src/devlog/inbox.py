@@ -14,7 +14,7 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _BULLET = re.compile(r"[-*+](?:\s+|$)")
 _REPO_PREFIX = re.compile(r"\[(?P<repo>[^]\s]+)(?:\s+(?P<branch>[^]\s]+))?]\s+")
 
-type OpenEditor = Callable[[[Sequence[str]]], object]
+type OpenEditor = Callable[[Sequence[str]], object]
 
 
 class InboxError(ValueError):
@@ -88,8 +88,10 @@ def note_from_editor(editor: str | None, open_editor: OpenEditor) -> str:
         file.touch()
         try:
             open_editor([*shlex.split(editor), str(file)])
-        except (OSError, subprocess.CalledProcessError) as error:
-            raise ValueError(f"no note was added: {error}") from error
+        except OSError as error:
+            raise ValueError(f"could not start the editor {editor}; no note was added") from error
+        except subprocess.CalledProcessError as error:
+            raise ValueError("the editor ended with an error; no note was added") from error
         return file.read_text(encoding="utf-8")
 
 

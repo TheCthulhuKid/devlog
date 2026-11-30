@@ -8,6 +8,7 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 - `devlog notes` prints a week's inbox notes under their day, each with its repo and branch. Its
   default is the current week; `--week` names another.
+- `devlog note --edit` opens the editor of `$VISUAL` or `$EDITOR` to write a note of several lines.
 
 ### Changed
 
