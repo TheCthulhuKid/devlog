@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
-## [Unreleased]
+## [0.3.0] - 2026-11-30
 
 ### Added
 
@@ -47,5 +47,6 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 The first release: `collect`, `draft`, `sample`, `pick`, `stats` and `evaluate`.
 
+[0.3.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TheCthulhuKid/devlog/releases/tag/v0.1.0
