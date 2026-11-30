@@ -11,6 +11,7 @@ from importlib.metadata import version
 from itertools import groupby
 from pathlib import Path
 
+from devlog.cli.context import Context
 from devlog.collectors.base import Collector, run_command
 from devlog.collectors.git import current_branch
 from devlog.collectors.registry import INBOX_NAME, build_collectors, collect_events
@@ -57,6 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="config file (default: %(default)s)",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {version('devlog')}")
+    parser.set_defaults(run=_other_commands)
     commands = parser.add_subparsers(dest="command", required=True)
     helps = {
         "collect": "gather a week's events",
@@ -97,6 +99,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ask the pick afresh instead of reusing its saved answer, and don't save it",
     )
+    parsers["repos"].set_defaults(run=_repos)
     actions = parsers["repos"].add_subparsers(dest="action")
     add = actions.add_parser("add", help="read a repo from now on")
     add.add_argument(
@@ -313,7 +316,8 @@ def _note_text(note: Note) -> str:
     return "\n".join([f"  - {prefix}{note.title}", *further])
 
 
-def _repos(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+def _repos(context: Context) -> int:
+    args = context.args
     try:
         if args.action == "add":
             return _add_repo(args.config, args.path)
@@ -321,7 +325,7 @@ def _repos(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             return _remove_repo(args.config, args.name)
         return _list_repos(args.config)
     except (OSError, ValueError) as error:
-        parser.error(str(error))
+        context.parser.error(str(error))
 
 
 def _list_repos(path: Path) -> int:
@@ -361,22 +365,25 @@ def main(
     """Run the command line. `today`, `build`, `connect` and `edit` are only passed in by tests."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.command == "repos":
-        return _repos(parser, args)
+    run: Callable[[Context], int] = args.run
+    return run(Context(parser, args, today or date.today(), build, connect, edit))
+
+
+def _other_commands(context: Context) -> int:
+    parser, args, today = context.parser, context.args, context.today
     config = _load(parser, args.config)
-    today = today or date.today()
     if args.command == "stats":
         return _stats(config.journal)
     if args.command == "note":
-        return _note(parser, config, args, today, edit)
+        return _note(parser, config, args, today, context.edit)
     if args.command == "notes":
         return _notes(parser, config, *_week(parser, args.week or week_of(today), today))
     week, start, end = _week(parser, args.week, today)
     if args.command == "collect":
-        return _collect(week, config, build(config), start, end)
+        return _collect(week, config, context.build(config), start, end)
     if args.command == "evaluate":
         return _evaluate(parser, week, config)
-    llm = connect(config.model)
+    llm = context.connect(config.model)
     if args.command == "sample":
         return _sample(parser, week, config, llm, args.evidence, args.again)
     if args.command == "pick":
