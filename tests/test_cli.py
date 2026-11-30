@@ -121,6 +121,19 @@ def test_a_week_without_notes_says_so(config_file, capsys):
     assert capsys.readouterr().out == "2026-W47: no notes\n"
 
 
+def test_repos_lists_each_repo_and_marks_a_missing_folder(tmp_path, capsys):
+    (tmp_path / "devlog").mkdir()
+    config = tmp_path / "config.toml"
+    config.write_text(f'repos = ["{tmp_path}/devlog", "{tmp_path}/kult"]\n')
+
+    main(["--config", str(config), "repos"])
+
+    assert capsys.readouterr().out.splitlines() == [
+        f"devlog   {tmp_path}/devlog",
+        f"kult     {tmp_path}/kult  (missing)",
+    ]
+
+
 def test_version_prints_the_version_in_pyproject(capsys):
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     version = tomllib.loads(pyproject.read_text())["project"]["version"]

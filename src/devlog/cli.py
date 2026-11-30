@@ -14,7 +14,7 @@ from pathlib import Path
 from devlog.collectors.base import Collector, run_command
 from devlog.collectors.git import current_branch
 from devlog.collectors.registry import INBOX_NAME, build_collectors, collect_events
-from devlog.config import DEFAULT_CONFIG_PATH, Config, load_config
+from devlog.config import DEFAULT_CONFIG_PATH, Config, listed_repos, load_config
 from devlog.drafts import (
     DraftResult,
     EntryEditedError,
@@ -58,6 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "note": "add a note to the inbox",
         "notes": "show a week's notes",
         "pick": "try the selection prompt on the week's claims",
+        "repos": "list the repos devlog reads",
         "sample": "try the summary prompt on a few of the week's threads",
         "stats": "show how much of each draft you kept",
     }
@@ -294,6 +295,21 @@ def _note_text(note: Note) -> str:
     return "\n".join([f"  - {prefix}{note.title}", *further])
 
 
+def _repos(parser: argparse.ArgumentParser, path: Path) -> int:
+    try:
+        repos = listed_repos(path)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    if not repos:
+        print(f"no repos in {path}")
+        return 0
+    width = max(len(repo.name) for repo in repos)
+    for repo in repos:
+        missing = "" if repo.expanduser().is_dir() else "  (missing)"
+        print(f"{repo.name:<{width}}   {repo}{missing}")
+    return 0
+
+
 def _tokens(usage: Usage) -> str:
     return f"tokens: {usage.input:,} in ({usage.cached:,} from cache), {usage.output:,} out"
 
@@ -309,6 +325,8 @@ def main(
     """Run the command line. `today`, `build`, `connect` and `edit` are only passed in by tests."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.command == "repos":
+        return _repos(parser, args.config)
     config = _load(parser, args.config)
     today = today or date.today()
     if args.command == "stats":

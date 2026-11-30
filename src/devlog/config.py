@@ -36,3 +36,12 @@ def load_config(path: Path) -> Config:
     """Read and validate the TOML config file at `path`."""
     with path.expanduser().open("rb") as file:
         return Config.model_validate(tomllib.load(file))
+
+
+def listed_repos(path: Path) -> list[Path]:
+    """The repos in the config file at `path` as written there. A folder may be gone."""
+    with path.expanduser().open("rb") as file:
+        settings = tomllib.load(file)
+    if "repos" not in settings:
+        raise ValueError(f"{path} has no repos list")
+    return [Path(repo) for repo in settings["repos"]]
