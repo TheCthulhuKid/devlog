@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [0.4.0] - 2026-11-30
+
+### Added
+
+- `devlog repos` lists the repos in the config file and marks one whose folder is gone.
+- `devlog repos add` adds the repo of the current folder, or of the path given, to the config
+  file. A path under your home folder is stored with `~`.
+- `devlog repos remove <name>` takes a repo out of the config file, also when its folder is gone.
+  Both commands keep the file's comments and layout.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
