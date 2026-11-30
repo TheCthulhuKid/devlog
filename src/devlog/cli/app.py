@@ -11,18 +11,12 @@ from importlib.metadata import version
 from itertools import groupby
 from pathlib import Path
 
+from devlog.cli import repos
 from devlog.cli.context import Context
 from devlog.collectors.base import Collector, run_command
 from devlog.collectors.git import current_branch
 from devlog.collectors.registry import INBOX_NAME, build_collectors, collect_events
-from devlog.config import (
-    DEFAULT_CONFIG_PATH,
-    Config,
-    add_repo,
-    listed_repos,
-    load_config,
-    remove_repo,
-)
+from devlog.config import DEFAULT_CONFIG_PATH, Config, load_config
 from devlog.drafts import (
     DraftResult,
     EntryEditedError,
@@ -67,11 +61,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "note": "add a note to the inbox",
         "notes": "show a week's notes",
         "pick": "try the selection prompt on the week's claims",
-        "repos": "list, add or remove the repos devlog reads",
         "sample": "try the summary prompt on a few of the week's threads",
         "stats": "show how much of each draft you kept",
     }
     parsers = {name: commands.add_parser(name, help=text) for name, text in helps.items()}
+    repos.register(commands)
     for name in ("collect", "draft", "evaluate", "pick", "sample"):
         parsers[name].add_argument(
             "--week", help="ISO week such as 2026-W47 (default: last complete week)"
@@ -99,18 +93,6 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ask the pick afresh instead of reusing its saved answer, and don't save it",
     )
-    parsers["repos"].set_defaults(run=_repos)
-    actions = parsers["repos"].add_subparsers(dest="action")
-    add = actions.add_parser("add", help="read a repo from now on")
-    add.add_argument(
-        "path",
-        nargs="?",
-        type=Path,
-        default=Path("."),
-        help="the repo's top folder (default: the current folder)",
-    )
-    remove = actions.add_parser("remove", help="stop reading a repo")
-    remove.add_argument("name", help="its folder name, or its path when two repos share a name")
     parsers["sample"].add_argument(
         "--again",
         action="store_true",
@@ -314,40 +296,6 @@ def _note_text(note: Note) -> str:
     prefix = f"[{names}] " if names else ""
     further = [f"    {line}" for line in note.body.splitlines()]
     return "\n".join([f"  - {prefix}{note.title}", *further])
-
-
-def _repos(context: Context) -> int:
-    args = context.args
-    try:
-        if args.action == "add":
-            return _add_repo(args.config, args.path)
-        if args.action == "remove":
-            return _remove_repo(args.config, args.name)
-        return _list_repos(args.config)
-    except (OSError, ValueError) as error:
-        context.parser.error(str(error))
-
-
-def _list_repos(path: Path) -> int:
-    repos = listed_repos(path)
-    if not repos:
-        print(f"no repos in {path}")
-        return 0
-    width = max(len(repo.name) for repo in repos)
-    for repo in repos:
-        missing = "" if repo.expanduser().is_dir() else "  (missing)"
-        print(f"{repo.name:<{width}}   {repo}{missing}")
-    return 0
-
-
-def _add_repo(path: Path, folder: Path) -> int:
-    print(f"{add_repo(path, folder)} added to {path}")
-    return 0
-
-
-def _remove_repo(path: Path, name: str) -> int:
-    print(f"{remove_repo(path, name)} removed from {path}")
-    return 0
 
 
 def _tokens(usage: Usage) -> str:
