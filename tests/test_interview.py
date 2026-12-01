@@ -1,0 +1,33 @@
+import pytest
+from test_selection import fake, summarised
+
+from devlog.interview import LIMIT, Question, Questions, propose_questions
+from devlog.llm import LLMError
+
+
+def asking(*threads: int):
+    questions = tuple(Question(thread=number, text=f"Why {number}?") for number in threads)
+    return fake(lambda system, prompt, output, tools=(): Questions(questions=questions))
+
+
+def test_at_most_three_questions_are_asked():
+    week = [summarised("shortener", 1)]
+
+    asked = propose_questions(week, asking(*[1] * (LIMIT + 1)))
+
+    assert len(asked) == LIMIT
+
+
+def test_each_question_names_its_thread():
+    week = [summarised("shortener", 1), summarised("billing", 0)]
+
+    asked = propose_questions(week, asking(2))
+
+    assert asked == [(week[1][0], "Why 2?")]
+
+
+def test_a_question_about_an_unlisted_thread_fails():
+    week = [summarised("shortener", 1)]
+
+    with pytest.raises(LLMError, match="2"):
+        propose_questions(week, asking(1, 2))
