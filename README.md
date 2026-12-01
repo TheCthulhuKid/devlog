@@ -209,6 +209,15 @@ thread summaries wrote them. `draft` prints how many were kept, and the rest are
 the pick fails, the draft holds every claim and the command exits with status 1. A pick that
 keeps nothing, or a number that was not listed, is not saved, so the next run asks again.
 
+One more request asks Claude for up to three questions about the week: work that was reverted or
+replaced, an attempt that was abandoned, a reason the commits do not give. Each names what it is
+about and offers a likely reason, so you confirm or correct a guess. They are written to
+`.devlog/<week>/questions.md`, each with its thread and room for your answer, and `draft` prints
+where the file is. The file is written once: running `draft` again leaves it alone, so an answer is
+never lost. Delete it to have the questions asked again, for example after collecting the week
+again. A week with nothing to ask gets no file. If the request fails, the draft is still written and
+the command exits with status 1. The answers do not reach the entry yet; see the roadmap.
+
 Every statement in the draft names the commit, pull request or note behind it. Evidence on GitHub is
 a link; evidence with no web page (a note, or a commit from a repo with no GitHub remote) is named in
 code style instead. A statement is left out when it cites no evidence, or evidence from outside its own
@@ -321,10 +330,9 @@ Not built yet, in the order planned:
 
 1. Improve from the evaluation. One round of changes aimed at the result above, so that a draft
    gives the reason for a direction and not only the mechanism.
-2. Questions about the week. From the threads, the model proposes two or three short questions
-   (reverts, abandoned branches and work with no stated reason come first), and the answers are
-   cited like any other evidence. This is the likeliest source of the reasons a commit does not
-   hold.
+2. Answers to the week's questions. `draft` already asks two or three questions about the week;
+   the answers are to be read back and cited like any other evidence. This is the likeliest
+   source of the reasons a commit does not hold.
 3. Search past entries. `devlog search "channels"` prints the matching passages with their week.
 4. Carry open questions forward. A question under "What's open?" appears in the next draft until
    evidence resolves it.

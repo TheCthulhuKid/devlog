@@ -69,6 +69,9 @@ def draft_week(
     so a later run only asks the LLM about threads that are new or have changed. The entry holds
     the claims picked for the week, or all of them if picking fails, and one line per repo for
     the week's work; the line of every thread goes to a file beside it.
+
+    The LLM's questions about the week are written to `questions.md` in the week's folder,
+    unless that file exists: it may hold answers.
     """
     folder = journal / ".devlog" / week
 
