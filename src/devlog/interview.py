@@ -1,4 +1,4 @@
-"""Proposes questions about the week: the reasons its threads do not show."""
+"""Questions about the week: proposed by the LLM, answered in a file, added to their threads."""
 
 import re
 from collections.abc import Sequence
@@ -8,12 +8,14 @@ from string import Template
 from pydantic import BaseModel, ConfigDict
 
 from devlog.entry import thread_line
+from devlog.events import Event
 from devlog.llm import LLMClient, LLMError
 from devlog.summarise import ThreadSummary
 from devlog.templates import load
 from devlog.threads import Thread
 
 LIMIT = 3
+QUESTION_NAME = "questions.md"
 _HOW_TO_ANSWER = 'Write your answer under each question. "I can\'t remember" is an answer too.'
 _QUESTION = "## "
 _THREAD = "Thread: "
@@ -110,6 +112,49 @@ def _answer(block: str) -> Answer:
         raise QuestionsError(f"this question has no `{_THREAD.strip()}` line: {question}")
     link = lines[marks[0]].removeprefix(_THREAD).strip()
     return Answer(question, link, "\n".join(lines[marks[0] + 1 :]).strip())
+
+
+def with_answers(
+    threads: Sequence[Thread], answers: Sequence[Answer]
+) -> tuple[list[Thread], list[str]]:
+    """Return `threads` with each answer added as the last event of its thread, and a report.
+
+    An answer belongs to the one thread that has an event with the answer's link, and can be
+    cited by its own link, the file's name and the question's number. A question that is not
+    answered adds nothing. An answer whose link no thread holds, or several hold, is left
+    out, and the report has a line for it.
+    """
+    added: dict[str, list[Event]] = {}
+    report = []
+    for number, answer in enumerate(answers, start=1):
+        if not answer.text:
+            continue
+        holders = [thread for thread in threads if _holds(thread, answer.link)]
+        if len(holders) != 1:
+            reason = "several threads hold" if holders else "no thread holds"
+            report.append(f"- week: answer not used ({reason} {answer.link}): {answer.question}")
+            continue
+        added.setdefault(holders[0].id, []).append(_event(holders[0], answer, number))
+    answered = [
+        thread.model_copy(update={"events": (*thread.events, *added.get(thread.id, []))})
+        for thread in threads
+    ]
+    return answered, report
+
+
+def _holds(thread: Thread, link: str) -> bool:
+    return any(event.link == link for event in thread.events)
+
+
+def _event(thread: Thread, answer: Answer, number: int) -> Event:
+    return Event(
+        time=thread.events[-1].time,
+        source="answer",
+        repo=thread.repo,
+        title=answer.question,
+        body=answer.text,
+        link=f"{QUESTION_NAME}#{number}",
+    )
 
 
 def _link(thread: Thread) -> str:
