@@ -41,6 +41,8 @@ def propose_questions(
     than `LIMIT` questions the first `LIMIT` are kept; no question at all is a valid answer.
     Raises `LLMError` when a question names a number that was not listed.
     """
+    if not summarised:
+        return []
     system = Template(load("questions.prompt.md")).substitute(limit=LIMIT)
     listing = "\n\n".join(
         _listed(number, thread, summary)
@@ -54,7 +56,7 @@ def propose_questions(
 
 
 def questions_page(week: str, asked: Sequence[tuple[Thread, ThreadSummary, str]]) -> str:
-    """Return the test of the questions file for `week`, with room for an answer under each.
+    """Return the text of the questions file for `week`, with room for an answer under each.
 
     A question is tied to its thread by the link of the thread's first event.
     """

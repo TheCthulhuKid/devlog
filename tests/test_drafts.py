@@ -14,6 +14,7 @@ from devlog.drafts import (
     sample_week,
 )
 from devlog.events import Event, write_events
+from devlog.interview import Question, Questions
 from devlog.llm import LLMError, Usage
 from devlog.selection import TARGET, Selection
 from devlog.summarise import Claim, ClaimKind, ThreadSummary
@@ -43,17 +44,23 @@ class FakeLLM:
     model = "fake"
     usage = Usage()
 
-    def __init__(self, fails_on: str | None = None) -> None:
+    def __init__(self, fails_on: str | None = None, questions: tuple[Question, ...] = ()) -> None:
         self.fails_on = fails_on
+        self.questions = questions
 
-    def complete(self, system: str, prompt: str, output: type, tools=()) -> ThreadSummary:
+    def complete(self, system: str, prompt: str, output: type, tools=()):
         if self.fails_on and self.fails_on in prompt:
             raise LLMError("the model refused")
-        return SUMMARY
+        return Questions(questions=self.questions) if output is Questions else SUMMARY
 
 
 def fake(complete) -> SimpleNamespace:
-    return SimpleNamespace(complete=complete, model="fake", usage=Usage())
+    def answer(system, prompt, output, tools=()):
+        if output is Questions:
+            return Questions(questions=())
+        return complete(system, prompt, output, tools)
+
+    return SimpleNamespace(complete=answer, model="fake", usage=Usage())
 
 
 def opened(repo: str, link: str) -> Event:
@@ -264,6 +271,28 @@ def test_draft_shows_a_digest_per_repo_and_keeps_every_thread_line_in_a_file(jou
     assert "- **shortener:** Rate limiting landed." in entry
     assert SUMMARY.what_changed not in entry
     assert result.threads.read_text().count(SUMMARY.what_changed) == 2
+
+
+def test_an_existing_questions_file_is_not_replaced(journal):
+    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    llm = FakeLLM(questions=(Question(thread=1, text="Why a window?"),))
+
+    questions = draft_week(WEEK, journal, [], llm, run_command).questions
+    assert "## Why a window?" in questions.read_text()
+    questions.write_text("My answer.")
+    draft_week(WEEK, journal, [], llm, run_command)
+
+    assert questions.read_text() == "My answer."
+
+
+def test_a_draft_is_written_when_the_questions_fail(journal):
+    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+
+    result = draft_week(WEEK, journal, [], FakeLLM(fails_on="Thread 1"), run_command)
+
+    assert result.questions_failed
+    assert "Chose a sliding window." in result.entry.read_text()
+    assert "questions not asked (the model refused)" in result.report.read_text()
 
 
 def test_sample_summarises_only_the_threads_holding_the_evidence(journal):

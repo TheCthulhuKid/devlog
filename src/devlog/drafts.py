@@ -10,6 +10,7 @@ from devlog.collectors.base import Runner
 from devlog.digest import digest_threads
 from devlog.entry import assemble_entry, drop_unsupported, list_claims, thread_line
 from devlog.events import read_events
+from devlog.interview import propose_questions, questions_page
 from devlog.llm import LLMClient, LLMError, SavedAnswers, Usage
 from devlog.selection import RejectedPick, Selection, select_claims
 from devlog.summarise import Claim, ClaimKind, ThreadSummary, summarise_thread
@@ -38,12 +39,14 @@ class DraftResult:
     report: Path
     unselected: Path
     threads: Path
+    questions: Path
     kept: int
     left_out: int
     selection_failed: bool
     dropped: int
     failed: int
     undigested: int
+    questions_failed: bool
     usage: Usage
 
 
@@ -91,6 +94,9 @@ def draft_week(
 
     work, undigested = digest_threads(supported, saved)
 
+    questions_file = folder / "questions.md"
+    unasked = _ask(week, supported, llm, questions_file)
+
     text = assemble_entry(week, kept, load("entry.md"), work)
     draft_file.write_text(text, encoding="utf-8")
     entry_file.parent.mkdir(exist_ok=True)
@@ -104,7 +110,7 @@ def draft_week(
     unselected_file.write_text(list_claims(left_out), encoding="utf-8")
 
     report_file = folder / "dropped.md"
-    lines = [*failures, *not_selected, *undigested, *dropped]
+    lines = [*failures, *not_selected, *undigested, *unasked, *dropped]
     report_file.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
 
     return DraftResult(
@@ -113,12 +119,14 @@ def draft_week(
         report=report_file,
         unselected=unselected_file,
         threads=threads_file,
+        questions=questions_file,
         kept=sum(len(summary.claims) for _, summary in kept),
         left_out=len(left_out),
         selection_failed=bool(not_selected),
         dropped=len(dropped),
         failed=len(failures),
         undigested=len(undigested),
+        questions_failed=bool(unasked),
         usage=saved.usage,
     )
 
@@ -203,6 +211,25 @@ def _select(
     except RejectedPick as error:
         saved.forget(error.system, error.prompt, Selection)
         raise
+
+
+def _ask(
+    week: str, summarised: Sequence[tuple[Thread, ThreadSummary]], llm: LLMClient, file: Path
+) -> list[str]:
+    """Write the week's questions to `file` unless it exists, and return a report of a failure.
+
+    The file is the only record of the answer: `llm` is asked directly, so a failed request
+    is asked again on the next run, and a week without questions gets no file.
+    """
+    if file.exists():
+        return []
+    try:
+        asked = propose_questions(summarised, llm)
+    except LLMError as error:
+        return [f"- week: questions not asked ({error})"]
+    if asked:
+        file.write_text(questions_page(week, asked), encoding="utf-8")
+    return []
 
 
 def _holds(thread: Thread, text: str) -> bool:

@@ -8,6 +8,7 @@ import pytest
 
 from devlog.cli import main
 from devlog.events import Event, read_events, write_events
+from devlog.interview import Questions
 from devlog.llm import LLMError, Usage
 from devlog.summarise import Claim, ClaimKind, ThreadSummary
 
@@ -40,7 +41,12 @@ def week_folder(tmp_path):
 
 
 def run(config_file, complete, command: str, *options: str) -> int:
-    llm = SimpleNamespace(complete=complete, model="fake", usage=Usage(1200, 1000, 340))
+    def answer(system, prompt, output, tools=()):
+        if output is Questions:
+            return Questions(questions=())
+        return complete(system, prompt, output, tools)
+
+    llm = SimpleNamespace(complete=answer, model="fake", usage=Usage(1200, 1000, 340))
     arguments = ["--config", str(config_file), command, "--week", "2026-W47", *options]
     return main(arguments, connect=lambda model: llm)
 

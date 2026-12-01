@@ -97,9 +97,15 @@ def _report_draft(week: str, result: DraftResult) -> int:
     print(f"  threads not summarised: {result.failed}")
     print(f"  repos not digested: {result.undigested}")
     print(f"  every thread: {result.threads}")
+    if result.questions_failed:
+        print("  questions: not asked")
+    elif result.questions.exists():
+        print(f"  questions to answer: {result.questions}")
+
     print(f"  {_tokens(result.usage)}")
     print(f"  details: {result.report}")
-    return 1 if result.failed or result.selection_failed or result.undigested else 0
+    problems = (result.failed, result.selection_failed, result.undigested, result.questions_failed)
+    return 1 if any(problems) else 0
 
 
 def _sample(context: Context) -> int:
