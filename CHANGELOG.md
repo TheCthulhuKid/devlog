@@ -2,6 +2,28 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [0.5.0] - 2026-12-01
+
+### Added
+
+- `devlog note --kind lesson "..."` writes what a note is before its text: `decision`, `dead-end`,
+  `lesson`, `question` or `next`. The label is plain text (`- [devlog search] lesson: ...`), so
+  you can type it by hand too.
+- The draft takes a labelled note at its word and files it under that kind. Without a label, a
+  note is kept only if it passes the draft's own test of a decision or a lesson.
+- `devlog draft` asks up to three questions about the week, where work was reverted, replaced or
+  abandoned, or its reason is not recorded, and writes them to `.devlog/<week>/questions.md`.
+  The file is written once and never replaced; delete it to have the questions asked again.
+- An answer written under a question is used by the next `devlog draft`: it joins its thread, only
+  that thread is summarised again, and a statement can cite the answer as `questions.md#1`.
+  `draft` prints how many questions are still unanswered.
+
+### Changed
+
+- The summary prompt changed, so drafting a week again asks about every one of its threads again.
+- `devlog draft` also exits with status 1 when the questions could not be asked, or when an answer
+  is not used because its thread is no longer found. Both are listed in `dropped.md`.
+
 ## [0.4.1] - 2026-11-30
 
 ### Changed
@@ -68,6 +90,7 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 The first release: `collect`, `draft`, `sample`, `pick`, `stats` and `evaluate`.
 
+[0.5.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.1...v0.5.0
 [0.3.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TheCthulhuKid/devlog/releases/tag/v0.1.0
