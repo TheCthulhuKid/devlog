@@ -18,6 +18,7 @@ from devlog.drafts import (
 )
 from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
 from devlog.events import write_events
+from devlog.interview import QuestionsError
 from devlog.llm import LLMClient, LLMError, Usage
 
 
@@ -82,7 +83,7 @@ def _draft(context: Context) -> int:
             _show_progress,
             context.args.overwrite,
         )
-    except (FileNotFoundError, EntryEditedError) as error:
+    except (FileNotFoundError, EntryEditedError, QuestionsError) as error:
         context.parser.error(str(error))
     return _report_draft(week, result)
 
@@ -99,13 +100,14 @@ def _report_draft(week: str, result: DraftResult) -> int:
     print(f"  every thread: {result.threads}")
     if result.questions_failed:
         print("  questions: not asked")
-    elif result.questions.exists():
-        print(f"  questions to answer: {result.questions}")
-
+    elif result.unanswered:
+        print(f"  questions to answer: {result.unanswered} in {result.questions}")
+    if result.unused:
+        print(f"  answers not used: {result.unused}")
     print(f"  {_tokens(result.usage)}")
     print(f"  details: {result.report}")
     problems = (result.failed, result.selection_failed, result.undigested, result.questions_failed)
-    return 1 if any(problems) else 0
+    return 1 if any(problems) or result.unused else 0
 
 
 def _sample(context: Context) -> int:
@@ -122,7 +124,7 @@ def _sample(context: Context) -> int:
             _show_progress,
             args.again,
         )
-    except (FileNotFoundError, UnknownEvidenceError) as error:
+    except (FileNotFoundError, UnknownEvidenceError, QuestionsError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
@@ -141,7 +143,7 @@ def _pick(context: Context) -> int:
             _show_progress,
             context.args.again,
         )
-    except (FileNotFoundError, LLMError) as error:
+    except (FileNotFoundError, LLMError, QuestionsError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))

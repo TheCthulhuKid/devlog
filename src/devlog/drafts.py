@@ -10,7 +10,15 @@ from devlog.collectors.base import Runner
 from devlog.digest import digest_threads
 from devlog.entry import assemble_entry, drop_unsupported, list_claims, thread_line
 from devlog.events import read_events
-from devlog.interview import propose_questions, questions_page
+from devlog.interview import (
+    QUESTION_NAME,
+    Answer,
+    QuestionsError,
+    propose_questions,
+    questions_page,
+    read_answers,
+    with_answers,
+)
 from devlog.llm import LLMClient, LLMError, SavedAnswers, Usage
 from devlog.selection import RejectedPick, Selection, select_claims
 from devlog.summarise import Claim, ClaimKind, ThreadSummary, summarise_thread
@@ -40,6 +48,8 @@ class DraftResult:
     unselected: Path
     threads: Path
     questions: Path
+    unanswered: int
+    unused: int
     kept: int
     left_out: int
     selection_failed: bool
@@ -71,11 +81,13 @@ def draft_week(
     the week's work; the line of every thread goes to a file beside it.
 
     The LLM's questions about the week are written to `questions.md` in the week's folder,
-    unless that file exists: it may hold answers.
+    unless that file exists: it may hold answers. Each answer in it is added to its thread as
+    an event, so a claim can cite it; an answer whose thread is not found is reported.
+    Raises `QuestionsError` if the file cannot be read back.
     """
     folder = journal / ".devlog" / week
 
-    threads = _week_threads(folder, week)
+    threads, unused = _week_threads(folder, week)
 
     draft_file = folder / "draft.md"
     entry_file = journal / "entries" / f"{week}.md"
@@ -97,7 +109,7 @@ def draft_week(
 
     work, undigested = digest_threads(supported, saved)
 
-    questions_file = folder / "questions.md"
+    questions_file = folder / QUESTION_NAME
     unasked = _ask(week, supported, llm, questions_file)
 
     text = assemble_entry(week, kept, load("entry.md"), work)
@@ -113,7 +125,7 @@ def draft_week(
     unselected_file.write_text(list_claims(left_out), encoding="utf-8")
 
     report_file = folder / "dropped.md"
-    lines = [*failures, *not_selected, *undigested, *unasked, *dropped]
+    lines = [*failures, *not_selected, *undigested, *unasked, *unused, *dropped]
     report_file.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
 
     return DraftResult(
@@ -123,6 +135,8 @@ def draft_week(
         unselected=unselected_file,
         threads=threads_file,
         questions=questions_file,
+        unanswered=sum(not answer.text for answer in _answers(folder)),
+        unused=len(unused),
         kept=sum(len(summary.claims) for _, summary in kept),
         left_out=len(left_out),
         selection_failed=bool(not_selected),
@@ -157,7 +171,7 @@ def sample_week(
     Raises `UnknownEvidenceError` for evidence that no thread holds.
     """
     folder = journal / ".devlog" / week
-    threads = _week_threads(folder, week)
+    threads, _ = _week_threads(folder, week)
 
     unknown = [text for text in evidence if not any(_holds(thread, text) for thread in threads)]
     if unknown:
@@ -194,7 +208,7 @@ def pick_week(
     can be run several times to see how much its picks vary.
     """
     folder = journal / ".devlog" / week
-    threads = _week_threads(folder, week)
+    threads, _ = _week_threads(folder, week)
 
     saved = SavedAnswers(llm, folder / "summaries")
     summarised, failures = _summarise_all(threads, saved, repos, run, progress)
@@ -288,8 +302,19 @@ def _summarise_all(
     return summarised, failures
 
 
-def _week_threads(folder: Path, week: str) -> list[Thread]:
+def _week_threads(folder: Path, week: str) -> tuple[list[Thread], list[str]]:
+    """Return the week's threads with the answers given so far, and a report of unused answers."""
     events_file = folder / "events.jsonl"
     if not events_file.exists():
         raise FileNotFoundError(f"no events for {week}: run `devlog collect --week {week}` first")
-    return group_events(read_events(events_file))
+    return with_answers(group_events(read_events(events_file)), _answers(folder))
+
+
+def _answers(folder: Path) -> list[Answer]:
+    file = folder / QUESTION_NAME
+    if not file.exists():
+        return []
+    try:
+        return read_answers(file.read_text(encoding="utf-8"))
+    except QuestionsError as error:
+        raise QuestionsError(f"{file}: {error}") from error

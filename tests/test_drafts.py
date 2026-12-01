@@ -295,6 +295,29 @@ def test_a_draft_is_written_when_the_questions_fail(journal):
     assert "questions not asked (the model refused)" in result.report.read_text()
 
 
+def test_an_answer_can_be_cited_as_evidence(journal):
+    folder = journal / ".devlog" / WEEK
+    write_events([opened("shortener", PR)], folder / "events.jsonl")
+    (folder / "questions.md").write_text(f"## Why a window?\nThread: {PR}\nBursts were it.\n")
+    claim = Claim(text="Bursts decided it.", kind=ClaimKind.DECISION, evidence=("questions.md#1",))
+    answered = SUMMARY.model_copy(update={"claims": (claim,)})
+
+    result = draft_week(WEEK, journal, [], fake(lambda *request: answered), run_command)
+
+    assert "- Bursts decided it. (`questions.md#1`)" in result.entry.read_text()
+
+
+def test_draft_counts_the_unanswered_questions(journal):
+    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    llm = FakeLLM(questions=(Question(thread=1, text="Why a window?"),))
+
+    result = draft_week(WEEK, journal, [], llm, run_command)
+    assert result.unanswered == 1
+    result.questions.write_text(result.questions.read_text() + "Bursts were it.\n")
+
+    assert draft_week(WEEK, journal, [], llm, run_command).unanswered == 0
+
+
 def test_sample_summarises_only_the_threads_holding_the_evidence(journal):
     events = [opened("shortener", PR), opened("billing", BILLING_PR)]
     write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
