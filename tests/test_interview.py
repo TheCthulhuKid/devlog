@@ -1,7 +1,15 @@
 import pytest
 from test_selection import PR, fake, summarised
 
-from devlog.interview import LIMIT, Question, Questions, propose_questions, questions_page
+from devlog.interview import (
+    LIMIT,
+    Answer,
+    Question,
+    Questions,
+    propose_questions,
+    questions_page,
+    read_answers,
+)
 from devlog.llm import LLMError
 
 
@@ -49,3 +57,14 @@ def test_a_question_is_tied_to_an_event_that_is_not_a_note():
     page = questions_page("2026-W47", [(noted, summary, "Why Redis?")])
 
     assert f"Thread: {PR}\n" in page
+
+
+def test_answers_are_read_back_with_their_thread_link():
+    asked = [(*summarised("shortener", 0), text) for text in ("Why Redis?", "Why a window?")]
+    page = questions_page("2026-W47", asked)
+    page = page.replace(f"{PR}\n\n", f"{PR}\nIt was one service too many.\n\n", 1)
+
+    assert read_answers(page) == [
+        Answer(question="Why Redis?", link=PR, text="It was one service too many."),
+        Answer(question="Why a window?", link=PR, text=""),
+    ]
