@@ -12,6 +12,7 @@ from devlog.templates import load
 from devlog.threads import Thread
 
 LIMIT = 3
+_HOW_TO_ANSWER = 'Write your answer under each question. "I can\'t remember" is an answer too.'
 
 
 class Question(BaseModel):
@@ -33,8 +34,8 @@ class Questions(BaseModel):
 
 def propose_questions(
     summarised: Sequence[tuple[Thread, ThreadSummary]], llm: LLMClient
-) -> list[tuple[Thread, str]]:
-    """Return the LLM's questions about the week, each with the thread it is about.
+) -> list[tuple[Thread, ThreadSummary, str]]:
+    """Return the LLM's questions about the week, each with its thread and that thread's summary.
 
     The threads are listed by number and a question names its thread by that number. Of more
     than `LIMIT` questions the first `LIMIT` are kept; no question at all is a valid answer.
@@ -49,7 +50,24 @@ def propose_questions(
     listed = range(1, len(summarised) + 1)
     if unlisted := sorted({question.thread for question in asked} - set(listed)):
         raise LLMError(f"the model asked about threads that were not listed: {unlisted}")
-    return [(summarised[question.thread - 1][0], question.text) for question in asked[:LIMIT]]
+    return [(*summarised[question.thread - 1], question.text) for question in asked[:LIMIT]]
+
+
+def questions_page(week: str, asked: Sequence[tuple[Thread, ThreadSummary, str]]) -> str:
+    """Return the test of the questions file for `week`, with room for an answer under each.
+
+    A question is tied to its thread by the link of the thread's first event.
+    """
+    blocks = [_block(thread, summary, text) for thread, summary, text in asked]
+    return f"# Questions for {week}\n\n{_HOW_TO_ANSWER}\n\n" + "".join(blocks)
+
+
+def _block(thread: Thread, summary: ThreadSummary, text: str) -> str:
+    return (
+        f"## {text}\n"
+        f"About {thread.repo or 'notes'}: {summary.what_changed}\n"
+        f"Thread: {thread.events[0].link}\n\n"
+    )
 
 
 def _listed(number: int, thread: Thread, summary: ThreadSummary) -> str:

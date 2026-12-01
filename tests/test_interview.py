@@ -1,7 +1,7 @@
 import pytest
-from test_selection import fake, summarised
+from test_selection import PR, fake, summarised
 
-from devlog.interview import LIMIT, Question, Questions, propose_questions
+from devlog.interview import LIMIT, Question, Questions, propose_questions, questions_page
 from devlog.llm import LLMError
 
 
@@ -23,7 +23,7 @@ def test_each_question_names_its_thread():
 
     asked = propose_questions(week, asking(2))
 
-    assert asked == [(week[1][0], "Why 2?")]
+    assert asked == [(*week[1], "Why 2?")]
 
 
 def test_a_question_about_an_unlisted_thread_fails():
@@ -31,3 +31,11 @@ def test_a_question_about_an_unlisted_thread_fails():
 
     with pytest.raises(LLMError, match="2"):
         propose_questions(week, asking(1, 2))
+
+
+def test_questions_are_written_with_an_empty_answer():
+    thread, summary = summarised("shortener", 0)
+
+    page = questions_page("2026-W47", [(thread, summary, "Why Redis?")])
+
+    assert page.endswith(f"## Why Redis?\nAbout shortener: Changed.\nThread: {PR}\n\n")
