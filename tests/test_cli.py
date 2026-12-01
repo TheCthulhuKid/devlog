@@ -76,6 +76,12 @@ def test_note_takes_the_branch_given(inside_repo):
     assert f"- [{name} search] chose FTS5" in note(inside_repo, "--branch", "search", "chose FTS5")
 
 
+def test_note_takes_the_kind_given(config_file):
+    text = note(config_file, "--kind", "dead-end", "embeddings were too slow")
+
+    assert "- dead end: embeddings were too slow" in text
+
+
 def test_note_reads_standard_input_when_no_text_is_given(config_file, monkeypatch):
     monkeypatch.setattr("sys.stdin", io.StringIO("chose FTS5\n"))
 

@@ -12,6 +12,7 @@ from devlog.collectors.base import run_command
 from devlog.collectors.git import current_branch
 from devlog.collectors.registry import INBOX_NAME
 from devlog.inbox import (
+    KINDS,
     InboxError,
     Note,
     OpenEditor,
@@ -37,6 +38,14 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     note.add_argument(
         "--branch", help="the branch the note is about (default: the branch that repo is on)"
     )
+    typed = ", ".join(kind.replace(" ", "-") for kind in KINDS)
+    note.add_argument(
+        "--kind",
+        type=lambda word: word.replace("-", " "),
+        choices=KINDS,
+        metavar="KIND",
+        help=f"what the note is, written before its text: {typed}",
+    )
     notes = commands.add_parser("notes", help="show a week's notes")
     notes.set_defaults(run=_notes)
     notes.add_argument("--week", help="ISO week such as 2026-W47 (default: the current week)")
@@ -50,7 +59,7 @@ def _note(context: Context) -> int:
         branch = args.branch or (current_branch(run_command, repo) if repo else None)
         name = repo.name if repo else None
         text = _written(args.text, args.edit, context.edit)
-        write_note(inbox, text, context.today, name, branch)
+        write_note(inbox, text, context.today, name, branch, args.kind)
     except ValueError as error:
         context.parser.error(str(error))
     print(f"note added to {inbox} (repo: {name or 'none'}, branch: {branch or 'none'})")

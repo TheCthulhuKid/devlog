@@ -129,6 +129,7 @@ that does not exist (`## 2026-13-45`) are errors too. Each error names the line.
   Invalidation cost more than it saved.
 - Ask about rate limits
 - [devlog search] Chose FTS5 over embeddings
+- [devlog search] lesson: FTS5 needs a tokenizer setting for code
 ```
 
 A note that starts with the name of one of your `repos` in square brackets belongs to that repo, and a
@@ -139,6 +140,11 @@ you can always edit the file by hand.
 A commit keeps its branch after the branch is merged through a GitHub pull request and deleted, so
 the note still joins it. A squash or rebase merge leaves no record of the branch; the note is then
 listed as work of its own.
+
+A note can say what it is: `decision:`, `dead end:`, `lesson:`, `question:` or `next:` before its
+text, after the brackets if it has them. The draft then takes your word for it and files the note
+under that kind, where an unlabelled note is kept only if it passes the draft's own test of a
+decision or a lesson.
 
 ## Usage
 
@@ -153,6 +159,7 @@ devlog pick --week 2026-W47 --again  # ask the pick afresh, to see how much it v
 devlog stats                    # how much of each week's draft you kept
 devlog evaluate --week 2026-W45 # check a draft's commits and score it against your gold entry
 devlog note "chose FTS5 over embeddings"  # add a note to the inbox, from any folder
+devlog note --kind lesson "FTS5 needs a tokenizer setting for code"  # say what the note is
 devlog notes                    # this week's inbox notes, day by day
 devlog repos                    # the repos devlog reads
 devlog repos add                # read the repo of the current folder from now on
@@ -267,6 +274,9 @@ Run inside one of your `repos`, the note names that repo and the branch it is on
 so `collect` puts it with that branch's work. `--repo` names another of your repos and `--branch`
 another branch. Outside every repo the note has neither.
 
+`--kind` writes what the note is before its text: `decision`, `dead-end`, `lesson`, `question` or
+`next` (`- [devlog search] dead end: ...`). The label is plain text, so you can type it by hand too.
+
 ### notes
 
 `notes` prints the inbox notes of a week under their day, each with its repo and branch, so you can
@@ -280,6 +290,7 @@ Wed 2026-11-18
     Invalidation cost more than it saved.
   - Ask about rate limits
   - [devlog search] Chose FTS5 over embeddings
+  - [devlog search] lesson: FTS5 needs a tokenizer setting for code
 ```
 
 A week with no notes prints `2026-W47: no notes`.
