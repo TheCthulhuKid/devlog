@@ -39,3 +39,13 @@ def test_questions_are_written_with_an_empty_answer():
     page = questions_page("2026-W47", [(thread, summary, "Why Redis?")])
 
     assert page.endswith(f"## Why Redis?\nAbout shortener: Changed.\nThread: {PR}\n\n")
+
+
+def test_a_question_is_tied_to_an_event_that_is_not_a_note():
+    thread, summary = summarised("shortener", 0)
+    note = thread.events[0].model_copy(update={"source": "notes", "link": "inbox.md#2026-11-17"})
+    noted = thread.model_copy(update={"events": (note, *thread.events)})
+
+    page = questions_page("2026-W47", [(noted, summary, "Why Redis?")])
+
+    assert f"Thread: {PR}\n" in page

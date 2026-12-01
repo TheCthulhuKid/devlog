@@ -58,7 +58,8 @@ def propose_questions(
 def questions_page(week: str, asked: Sequence[tuple[Thread, ThreadSummary, str]]) -> str:
     """Return the text of the questions file for `week`, with room for an answer under each.
 
-    A question is tied to its thread by the link of the thread's first event.
+    A question is tied to its thread by the link of the thread's first event that is not a
+    note, because the inbox notes of one day share a link.
     """
     blocks = [_block(thread, summary, text) for thread, summary, text in asked]
     return f"# Questions for {week}\n\n{_HOW_TO_ANSWER}\n\n" + "".join(blocks)
@@ -68,8 +69,13 @@ def _block(thread: Thread, summary: ThreadSummary, text: str) -> str:
     return (
         f"## {text}\n"
         f"About {thread.repo or 'notes'}: {summary.what_changed}\n"
-        f"Thread: {thread.events[0].link}\n\n"
+        f"Thread: {_link(thread)}\n\n"
     )
+
+
+def _link(thread: Thread) -> str:
+    linked = [event for event in thread.events if event.source != "notes"]
+    return (linked or thread.events)[0].link
 
 
 def _listed(number: int, thread: Thread, summary: ThreadSummary) -> str:
