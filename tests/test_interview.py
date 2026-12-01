@@ -1,7 +1,17 @@
 import pytest
 from test_selection import PR, fake, summarised
 
-from devlog.interview import LIMIT, Question, Questions, propose_questions, questions_page
+from devlog.interview import (
+    LIMIT,
+    Answer,
+    Question,
+    Questions,
+    QuestionsError,
+    propose_questions,
+    questions_page,
+    read_answers,
+    with_answers,
+)
 from devlog.llm import LLMError
 
 
@@ -49,3 +59,42 @@ def test_a_question_is_tied_to_an_event_that_is_not_a_note():
     page = questions_page("2026-W47", [(noted, summary, "Why Redis?")])
 
     assert f"Thread: {PR}\n" in page
+
+
+def test_answers_are_read_back_with_their_thread_link():
+    asked = [(*summarised("shortener", 0), text) for text in ("Why Redis?", "Why a window?")]
+    page = questions_page("2026-W47", asked)
+    page = page.replace(f"{PR}\n\n", f"{PR}\nIt was one service too many.\n\n", 1)
+
+    assert read_answers(page) == [
+        Answer(question="Why Redis?", link=PR, text="It was one service too many."),
+        Answer(question="Why a window?", link=PR, text=""),
+    ]
+
+
+def test_a_question_without_its_thread_line_is_an_error():
+    with pytest.raises(QuestionsError, match="Why Redis"):
+        read_answers("## Why Redis?\nIt was one service too many.\n")
+
+
+def test_an_answer_becomes_the_last_event_of_its_thread():
+    thread, _ = summarised("shortener", 0)
+    answers = [Answer("Why a window?", PR, ""), Answer("Why Redis?", PR, "One service too many.")]
+
+    [answered], report = with_answers([thread], answers)
+
+    last = answered.events[-1]
+    assert len(answered.events) == 2
+    assert (last.source, last.title, last.body) == ("answer", "Why Redis?", "One service too many.")
+    assert last.link == "questions.md#2"
+    assert report == []
+
+
+def test_an_answer_whose_thread_is_not_found_is_reported():
+    thread, _ = summarised("shortener", 0)
+    lost = Answer("Why Redis?", "inbox.md#2026-11-30", "One service too many.")
+
+    threads, report = with_answers([thread], [lost])
+
+    assert threads == [thread]
+    assert "Why Redis?" in report[0]

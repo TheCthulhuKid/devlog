@@ -213,13 +213,23 @@ One more request asks Claude for up to three questions about the week: work that
 replaced, an attempt that was abandoned, a reason the commits do not give. Each names what it is
 about and offers a likely reason, so you confirm or correct a guess. They are written to
 `.devlog/<week>/questions.md`, each with its thread and room for your answer, and `draft` prints
-where the file is. The file is written once: running `draft` again leaves it alone, so an answer is
-never lost. Delete it to have the questions asked again, for example after collecting the week
-again. A week with nothing to ask gets no file. If the request fails, the draft is still written and
-the command exits with status 1. The answers do not reach the entry yet; see the roadmap.
+how many are unanswered and where the file is. The file is written once: running `draft` again
+leaves it alone, so an answer is never lost. Delete it to have the questions asked again, for
+example after collecting the week again. A week with nothing to ask gets no file. If the request
+fails, the draft is still written and the command exits with status 1.
 
-Every statement in the draft names the commit, pull request or note behind it. Evidence on GitHub is
-a link; evidence with no web page (a note, or a commit from a repo with no GitHub remote) is named in
+Write each answer under its question and run `draft` again. An answer joins its thread like a note,
+so only the threads you answered are summarised again, and a statement can cite it as
+`questions.md#1`: the file and the question's number in it. Anything written under a question
+counts as an answer, also "I can't remember". Answer before you edit the entry, because a new
+draft does not replace an entry you have edited. An answer whose thread is no longer found, for
+example after the week was collected again, is not used: it is listed in `dropped.md` and the
+command exits with status 1. Keep each question's `Thread:` line, which says where its answer
+belongs; without it `draft`, `sample` and `pick` stop and name the question.
+
+Every statement in the draft names the commit, pull request, note or answer behind it. Evidence on
+GitHub is a link; evidence with no web page (a note, an answer, or a commit from a repo with no
+GitHub remote) is named in
 code style instead. A statement is left out when it cites no evidence, or evidence from outside its own
 thread. `draft` prints how many were dropped and lists them in `.devlog/<week>/dropped.md`. All
 three files are rewritten on every run. A thread the model could not summarise is skipped and
@@ -330,14 +340,11 @@ Not built yet, in the order planned:
 
 1. Improve from the evaluation. One round of changes aimed at the result above, so that a draft
    gives the reason for a direction and not only the mechanism.
-2. Answers to the week's questions. `draft` already asks two or three questions about the week;
-   the answers are to be read back and cited like any other evidence. This is the likeliest
-   source of the reasons a commit does not hold.
-3. Search past entries. `devlog search "channels"` prints the matching passages with their week.
-4. Carry open questions forward. A question under "What's open?" appears in the next draft until
+2. Search past entries. `devlog search "channels"` prints the matching passages with their week.
+3. Carry open questions forward. A question under "What's open?" appears in the next draft until
    evidence resolves it.
-5. A monthly roll-up of the themes and skills practised, each linked to its weekly entries.
-6. A weekly schedule: one command for the last complete week, safe to run twice, run by a
+4. A monthly roll-up of the themes and skills practised, each linked to its weekly entries.
+5. A weekly schedule: one command for the last complete week, safe to run twice, run by a
    scheduler.
 
 ## Development
