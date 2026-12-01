@@ -44,6 +44,14 @@ def test_a_note_names_its_repo(tmp_path):
     assert inbox.read_text() == "## 2026-11-27\n- [devlog] chose FTS5 over embeddings\n"
 
 
+def test_a_note_is_written_with_its_kind(tmp_path):
+    inbox = tmp_path / "inbox.md"
+
+    write_note(inbox, "a squash loses the branch", TODAY, repo="devlog", kind="lesson")
+
+    assert inbox.read_text() == "## 2026-11-27\n- [devlog] lesson: a squash loses the branch\n"
+
+
 def test_a_note_of_several_lines_stays_one_note(tmp_path):
     inbox = tmp_path / "inbox.md"
 

@@ -22,6 +22,8 @@ Each claim has one kind:
 
 A candidate that fails the test of its kind is dropped, not filed under another kind. A decision, dead end or lesson is worth keeping only with its reason. If the events and what you read with the tools don't give the reason, leave the claim out rather than write one that says its reason is missing. `why` is different: it is always printed, so there you say that the reason isn't recorded.
 
+A note may start with a label the developer typed: `decision:`, `dead end:`, `lesson:`, `question:` or `next:`. The label is the developer's own statement of what the note is, so take it at their word: make the note a claim of that kind (`question:` is an `open_question`, `next:` a `next_step`), also when it names no alternative or gives no reason, because the developer has already judged it worth reading again. Say what the note says, and add a reason or a detail only where the thread's events show it. Cite the note as evidence. A labelled note is one of the thread's three claims and comes before any you found yourself. Only a `question:` that a later event in the thread settles is left out.
+
 Write each claim's `text` as one or two sentences that stand on their own, naming the project or feature they are about, because claims are read in a list away from their thread.
 
 ## Evidence

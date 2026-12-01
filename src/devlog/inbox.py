@@ -14,6 +14,8 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _BULLET = re.compile(r"[-*+](?:\s+|$)")
 _REPO_PREFIX = re.compile(r"\[(?P<repo>[^]\s]+)(?:\s+(?P<branch>[^]\s]+))?]\s+")
 
+KINDS = ("decision", "dead end", "lesson", "question", "next")
+
 type OpenEditor = Callable[[Sequence[str]], object]
 
 
@@ -63,14 +65,21 @@ def note_repo(repos: Sequence[Path], folder: Path, given: str | None = None) -> 
 
 
 def write_note(
-    inbox: Path, note: str, day: date, repo: str | None = None, branch: str | None = None
+    inbox: Path,
+    note: str,
+    day: date,
+    repo: str | None = None,
+    branch: str | None = None,
+    kind: str | None = None,
 ) -> None:
     """Append `note` to the inbox under the heading of the `day`, adding the heading if needed.
 
+    A `kind`, one of `KINDS`, is written before the note's text.
     Raises `ValueError` if a note is empty or a branch without a repo is given.
     """
     existing = inbox.read_text(encoding="utf-8") if inbox.exists() else ""
-    addition = _addition(existing, _bullet(note, _prefix(repo, branch)), day)
+    prefix = _prefix(repo, branch) + _label(kind)
+    addition = _addition(existing, _bullet(note, prefix), day)
     with inbox.open("a", encoding="utf-8") as file:
         file.write(addition)
 
@@ -123,6 +132,10 @@ def _prefix(repo: str | None, branch: str | None) -> str:
     if not repo:
         return ""
     return f"[{repo} {branch}] " if branch else f"[{repo}] "
+
+
+def _label(kind: str | None) -> str:
+    return f"{kind}: " if kind else ""
 
 
 def _bullet(note: str, prefix: str) -> str:
