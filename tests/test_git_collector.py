@@ -4,7 +4,12 @@ from pathlib import Path
 from gitrepo import ALWAYS, collect_all, commit, git
 
 from devlog.collectors.base import run_command
-from devlog.collectors.git import AgentsFileCollector, GitCollector, read_diff
+from devlog.collectors.git import (
+    AgentsFileCollector,
+    GitCollector,
+    github_folders,
+    read_diff,
+)
 from devlog.events import Event
 
 WEEK = (datetime(2026, 11, 16, tzinfo=UTC), datetime(2026, 11, 23, tzinfo=UTC))
@@ -119,3 +124,9 @@ def test_long_diff_is_cut_with_a_marker():
     assert len(shown) < len(diff)
     assert diff.startswith(shown[: shown.rindex("\n")])
     assert shown.endswith(f"of {len(diff)} characters]")
+
+
+def test_a_folder_is_found_by_its_github_origin_whatever_the_case(repo):
+    git(repo, "remote", "add", "origin", "git@github.com:Octocat/DevLog.git")
+
+    assert github_folders(run_command, [repo]) == {"octocat/devlog": repo.name}

@@ -116,6 +116,20 @@ def current_branch(run: Runner, repo: Path) -> str | None:
     return _git(run, repo, "branch", "--show-current").strip() or None
 
 
+def github_folders(run: Runner, repos: Sequence[Path]) -> dict[str, str]:
+    """Return the folder name of each repo whose `origin` is on GitHub.
+
+    The key is the repository's `owner/repo` in lower case. Of two repos with one origin,
+    the later one is kept.
+    """
+    folders = {}
+    for repo in repos:
+        slug = _github_slug(run, repo)
+        if slug:
+            folders[slug.lower()] = repo.name
+    return folders
+
+
 def commit_sha(link: str) -> str:
     """Return the commit hash a git event's link end with."""
     return re.split(r"[/@]", link)[-1]
@@ -123,6 +137,12 @@ def commit_sha(link: str) -> str:
 
 def _git(run: Runner, repo: Path, *args: str) -> str:
     return run(["git", "-C", str(repo), "-c", "core.quotePath=false", *args])
+
+
+def _github_slug(run: Runner, repo: Path) -> str | None:
+    remote = _git(run, repo, "ls-remote", "--get-url", "origin")
+    match = _GITHUB_REMOTE.fullmatch(remote.strip())
+    return match["slug"] if match else None
 
 
 def _cut(text: str) -> str:
@@ -150,7 +170,7 @@ def commits(
     `log_args` are passed to `git log`: what to print for each commit, and which paths to keep.
     """
     author = _git(run, repo, "config", "user.email").strip()
-    link_prefix = _link_prefix(repo.name, _git(run, repo, "ls-remote", "--get-url", "origin"))
+    link_prefix = _link_prefix(repo.name, _github_slug(run, repo))
     remotes = _git(run, repo, "remote").split()
     merged = _merge_branches(run, repo, start)
     log = _git(
@@ -210,11 +230,10 @@ def _commit(
     )
 
 
-def _link_prefix(repo_name: str, remote: str) -> str:
-    match = _GITHUB_REMOTE.fullmatch(remote.strip())
-    if match is None:
+def _link_prefix(repo_name: str, slug: str | None) -> str:
+    if slug is None:
         return f"{repo_name}@"
-    return f"https://github.com/{match['slug']}/commit/"
+    return f"https://github.com/{slug}/commit/"
 
 
 def _branch(ref: str, remotes: Sequence[str]) -> str | None:

@@ -1,7 +1,8 @@
 """Collects the user's GitHub activity through the `gh` command."""
 
 import json
-from collections.abc import Iterator, Sequence
+import re
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from itertools import batched
 from typing import Any
@@ -12,6 +13,7 @@ from devlog.events import Event
 _SEARCH_FIELDS = "id,number,title,body,url,repository,isPullRequest,state,createdAt,closedAt"
 _SEARCH_LIMIT = 1000
 _NODES_PER_QUERY = 100
+_REPOSITORY = re.compile(r"https://github\.com/(?P<slug>[^/]+/[^/]+)/")
 _BRANCHES_QUERY = """
 query($ids: [ID!]!) {
   nodes(ids: $ids) { ... on PullRequest { id headRefName } }
@@ -50,16 +52,26 @@ class GitHubCollector:
     """Events for the pull requests and issues the user opened, closed, reviewed or commented on.
 
     An event for one of the user's own pull requests carries the branch it was opened from.
+    An event in a repository that is the `origin` of one of `folders` carries that folder's
+    name, as that repo's commits do.
     """
 
-    def __init__(self, user: str, run: Runner) -> None:
+    def __init__(self, user: str, run: Runner, folders: Mapping[str, str]) -> None:
         self._user = user
         self._run = run
+        self._folders = folders
 
     def collect(self, start: datetime, end: datetime) -> list[Event]:
         """Return the user's GitHub events with `start <= time < end`."""
         events = [*self._authored(start, end), *self._reviews(start, end), *self._comments(start)]
-        return [event for event in events if start <= event.time < end]
+        return [self._in_folder(event) for event in events if start <= event.time < end]
+
+    def _in_folder(self, event: Event) -> Event:
+        match = _REPOSITORY.match(event.link)
+        if match is None:
+            return event
+        folder = self._folders.get(match["slug"].lower(), event.repo)
+        return event.model_copy(update={"repo": folder})
 
     def _authored(self, start: datetime, end: datetime) -> Iterator[Event]:
         output = self._run(
