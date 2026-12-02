@@ -11,12 +11,14 @@ from typing import Any, Protocol
 
 import anthropic
 from anthropic.lib.tools import BetaFunctionTool
+from anthropic.types.beta import BetaCacheControlEphemeralParam
 from pydantic import BaseModel, ValidationError
 
 _MAX_TOKENS = 16000
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 _MAX_TOOL_CALLS = 8
 _NO_CALLS_LEFT = "Refused: no tool calls are left for this answer. Answer with what you have."
+_CACHE_EARLIER_TURNS: BetaCacheControlEphemeralParam = {"type": "ephemeral"}
 
 
 class LLMError(RuntimeError):
@@ -126,6 +128,7 @@ class AnthropicClient:
                 messages=[{"role": "user", "content": prompt}],
                 output_format=output,
                 tools=[runnable(tool) for tool in tools],
+                cache_control=_CACHE_EARLIER_TURNS if tools else anthropic.omit,
                 max_iterations=_MAX_TOOL_CALLS + 2,
                 thread=False,
             )
