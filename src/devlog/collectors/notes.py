@@ -104,8 +104,6 @@ class NoteFilesCollector:
 
 
 def _markdown_files(path: Path) -> Iterator[Path]:
-    if not path.exists():
-        raise FileNotFoundError(f"notes path {path} does not exist")
     files = sorted(path.rglob("*.md")) if path.is_dir() else [path]
     yield from (file for file in files if not _is_claude_memory(file))
 

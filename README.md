@@ -102,7 +102,7 @@ devlog reads `~/.config/devlog/config.toml`, or the file given with `--config`. 
 github_user = "octocat"
 journal = "~/notes/journal"            # the notes repo entries are written to; must exist
 repos = ["~/projects/devlog"]          # git repos to read; each must exist
-notes_paths = ["~/projects/devlog/PLAN.md"]  # optional: Markdown files or folders, such as plans
+notes_paths = ["~/projects/devlog/PLAN.md"]  # optional: Markdown files or folders; each must exist
 ignored_files = ["*.snap"]             # optional: extra patterns for files to leave out of commits
 model = "claude-opus-5-5"              # optional: the Claude model that writes drafts (the default)
 ```
