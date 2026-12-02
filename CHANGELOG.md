@@ -2,6 +2,21 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [0.5.2] - 2026-12-02
+
+### Changed
+
+- A mistake in the setup ends a command with one line that says what to fix, where it used to end
+  in a Python traceback:
+  - `collect` names the `git` or `gh` command that failed and shows what it printed, such as `gh`
+    not being logged in, and names the line of a note in `inbox.md` it cannot read.
+  - `draft`, `sample` and `pick` stop before asking Claude anything when `ANTHROPIC_API_KEY` is
+    not set, and stop at the first request when the key is rejected.
+  - A mistake in the config file is shown as the file, the setting and the problem, without
+    Pydantic's validation text.
+- Every command now refuses a config whose `notes_paths` names a file or folder that does not
+  exist, as it already did for a missing repo. Before, only `collect` failed on it.
+
 ## [0.5.1] - 2026-12-02
 
 ### Changed
@@ -106,6 +121,7 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 The first release: `collect`, `draft`, `sample`, `pick`, `stats` and `evaluate`.
 
+[0.5.2]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.0...v0.4.1
