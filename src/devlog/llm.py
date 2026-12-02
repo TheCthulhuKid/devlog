@@ -11,12 +11,14 @@ from typing import Any, Protocol
 
 import anthropic
 from anthropic.lib.tools import BetaFunctionTool
+from anthropic.types.beta import BetaCacheControlEphemeralParam
 from pydantic import BaseModel, ValidationError
 
 _MAX_TOKENS = 16000
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 _MAX_TOOL_CALLS = 8
 _NO_CALLS_LEFT = "Refused: no tool calls are left for this answer. Answer with what you have."
+_CACHE_EARLIER_TURNS: BetaCacheControlEphemeralParam = {"type": "ephemeral"}
 
 
 class LLMError(RuntimeError):
@@ -39,15 +41,22 @@ class Tool:
 
 @dataclass(frozen=True)
 class Usage:
-    """Tokens spent: `input` counts everything sent, of which `cached` was read from the cache."""
+    """Tokens spent: `input` counts everything sent.
+
+    Of `input`, `cached` was read from the cache and `written` was stored in it.
+    """
 
     input: int = 0
     cached: int = 0
     output: int = 0
+    written: int = 0
 
     def __add__(self, other: Usage) -> Usage:
         return Usage(
-            self.input + other.input, self.cached + other.cached, self.output + other.output
+            self.input + other.input,
+            self.cached + other.cached,
+            self.output + other.output,
+            self.written + other.written,
         )
 
 
@@ -126,6 +135,7 @@ class AnthropicClient:
                 messages=[{"role": "user", "content": prompt}],
                 output_format=output,
                 tools=[runnable(tool) for tool in tools],
+                cache_control=_CACHE_EARLIER_TURNS if tools else anthropic.omit,
                 max_iterations=_MAX_TOOL_CALLS + 2,
                 thread=False,
             )
@@ -148,7 +158,7 @@ class AnthropicClient:
     def _spend(self, usage: anthropic.types.beta.BetaUsage) -> None:
         cached = usage.cache_read_input_tokens or 0
         written = usage.cache_creation_input_tokens or 0
-        spent = Usage(usage.input_tokens + cached + written, cached, usage.output_tokens)
+        spent = Usage(usage.input_tokens + cached + written, cached, usage.output_tokens, written)
         with self._lock:
             self._usage += spent
 

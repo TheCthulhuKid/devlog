@@ -16,6 +16,7 @@ class Commit(BaseModel):
     link: str
 
 
+ANSWER = {"type": "text", "text": '{"what_changed": "Added retries."}'}
 TOOL_CALL = {"type": "tool_use", "id": "toolu_1", "name": "read_diff", "input": {"link": "abc123"}}
 
 
@@ -23,7 +24,12 @@ def client_answering(stop_reason: str, *texts: str) -> AnthropicClient:
     return client_replying(stop_reason, [{"type": "text", "text": text} for text in texts])
 
 
-def client_replying(stop_reason: str, content: list[dict]) -> AnthropicClient:
+def client_replying(
+    stop_reason: str,
+    content: list[dict],
+    sent: list[dict] | None = None,
+    usage: dict | None = None,
+) -> AnthropicClient:
     message = {
         "id": "msg_1",
         "type": "message",
@@ -32,13 +38,18 @@ def client_replying(stop_reason: str, content: list[dict]) -> AnthropicClient:
         "content": content,
         "stop_reason": stop_reason,
         "stop_sequence": None,
-        "usage": {"input_tokens": 1, "output_tokens": 1},
+        "usage": usage or {"input_tokens": 1, "output_tokens": 1},
     }
-    return client_receiving(200, message)
+    return client_receiving(200, message, sent)
 
 
-def client_receiving(status: int, body: dict) -> AnthropicClient:
-    transport = httpx2.MockTransport(lambda request: httpx2.Response(status, json=body))
+def client_receiving(status: int, body: dict, sent: list[dict] | None = None) -> AnthropicClient:
+    def reply(request: httpx2.Request) -> httpx2.Response:
+        if sent is not None:
+            sent.append(json.loads(request.content))
+        return httpx2.Response(status, json=body)
+
+    transport = httpx2.MockTransport(reply)
     http_client = anthropic.DefaultHttpxClient(transport=transport)
     sdk = anthropic.Anthropic(api_key="test", http_client=http_client, max_retries=0)
     return AnthropicClient(sdk, "claude-opus-5-5")
@@ -101,6 +112,39 @@ def test_usage_adds_up_over_every_request_of_an_answer():
         client.complete("You summarise work.", "Summarise this thread.", Summary, [tool])
 
     assert client.usage == Usage(input=10, cached=0, output=10)
+
+
+def test_usage_shows_cache_writes_apart_from_reads():
+    spent = {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 30,
+        "cache_creation_input_tokens": 500,
+        "output_tokens": 7,
+    }
+    client = client_replying("end_turn", [ANSWER], usage=spent)
+
+    client.complete("You summarise work.", "Summarise this thread.", Summary)
+
+    assert client.usage == Usage(input=532, cached=30, output=7, written=500)
+
+
+def test_a_request_with_tools_asks_for_caching():
+    sent: list[dict] = []
+    client = client_replying("end_turn", [ANSWER], sent)
+    tool = Tool("read_diff", "The diff of a commit.", Commit, lambda commit: "a diff")
+
+    client.complete("You summarise work.", "Summarise this thread.", Summary, [tool])
+
+    assert sent[0]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_a_request_without_tools_does_not_ask_for_caching():
+    sent: list[dict] = []
+    client = client_replying("end_turn", [ANSWER], sent)
+
+    client.complete("You summarise work.", "Summarise this thread.", Summary)
+
+    assert "cache_control" not in sent[0]
 
 
 def test_saved_answer_is_reused_without_asking_again(tmp_path):
