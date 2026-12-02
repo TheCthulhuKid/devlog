@@ -50,7 +50,13 @@ def group_events(events: Sequence[Event]) -> list[Thread]:
 
 
 def _numbers(event: Event) -> set[int]:
-    return {int(number) for number in re.findall(r"#(\d+)", f"{event.title}\n{event.body}")}
+    return {int(number) for number in re.findall(r"#(\d+)", _numbered_text(event))}
+
+
+def _numbered_text(event: Event) -> str:
+    if event.source == "notes":
+        return event.title
+    return f"{event.title}\n{event.body}"
 
 
 def _keys(event: Event) -> set[Key]:

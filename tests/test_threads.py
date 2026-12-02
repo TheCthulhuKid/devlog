@@ -83,3 +83,20 @@ def test_thread_lists_its_branch_numbers_and_files():
         "tests/test_api.py",
         "tests/test_limits.py",
     )
+
+
+def test_a_number_in_a_note_files_body_joins_no_thread():
+    first = Event(
+        time=datetime(2026, 11, 17, tzinfo=UTC),
+        source="github",
+        repo="shortener",
+        title="Opened PR #1: Rate limit redirects",
+        body="",
+        link="shortener#1",
+        branch="rate-limit",
+    )
+    second = first.model_copy(update={"title": "Opened PR #2: Bill per request", "branch": "bills"})
+    plan = {"source": "notes", "title": "PLAN.md changed", "body": "Merged in #1 and #2."}
+    note = first.model_copy(update={**plan, "branch": "plan"})
+
+    assert len(group_events([first, second, note])) == 3
