@@ -16,6 +16,17 @@ def test_config_with_a_missing_repo_path_is_rejected(tmp_path):
         load_config(config_file)
 
 
+def test_config_with_a_missing_notes_path_is_rejected(tmp_path):
+    config_file = tmp_path / "config.toml"
+    config_file.write_text(
+        f'github_user = "octocat"\njournal = "{tmp_path}"\nrepos = []\n'
+        f'notes_paths = ["{tmp_path}/PLAN.md"]\n'
+    )
+
+    with pytest.raises(ValidationError, match="PLAN.md does not exist"):
+        load_config(config_file)
+
+
 @pytest.fixture
 def two_repos(tmp_path):
     path = tmp_path / "config.toml"

@@ -1,16 +1,18 @@
 """The commands that work on one week: `collect`, `draft`, `sample`, `pick` and `evaluate`."""
 
 import argparse
+import subprocess
 import sys
 from collections import Counter
 
 from devlog.cli.context import Context
 from devlog.collectors.base import run_command
-from devlog.collectors.registry import collect_events
+from devlog.collectors.registry import INBOX_NAME, collect_events
 from devlog.config import Config
 from devlog.drafts import (
     DraftResult,
     EntryEditedError,
+    NoEventsError,
     UnknownEvidenceError,
     draft_week,
     pick_week,
@@ -18,8 +20,11 @@ from devlog.drafts import (
 )
 from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
 from devlog.events import write_events
+from devlog.inbox import InboxError
 from devlog.interview import QuestionsError
-from devlog.llm import LLMClient, LLMError, Usage
+from devlog.llm import LLMAccessError, LLMClient, LLMError, Usage
+
+_WEEK_ERRORS = (NoEventsError, QuestionsError, LLMAccessError)
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -61,7 +66,12 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
 def _collect(context: Context) -> int:
     config = context.config()
     week, start, end = context.week()
-    events = collect_events(context.build(config), start, end)
+    try:
+        events = collect_events(context.build(config), start, end)
+    except subprocess.CalledProcessError as error:
+        context.parser.error(_failed_command(error))
+    except InboxError as error:
+        context.parser.error(f"{config.journal / INBOX_NAME}: {error}")
     events_file = config.journal / ".devlog" / week / "events.jsonl"
     events_file.parent.mkdir(parents=True, exist_ok=True)
     write_events(events, events_file)
@@ -83,7 +93,7 @@ def _draft(context: Context) -> int:
             _show_progress,
             context.args.overwrite,
         )
-    except (FileNotFoundError, EntryEditedError, QuestionsError) as error:
+    except (*_WEEK_ERRORS, EntryEditedError) as error:
         context.parser.error(str(error))
     return _report_draft(week, result)
 
@@ -124,7 +134,7 @@ def _sample(context: Context) -> int:
             _show_progress,
             args.again,
         )
-    except (FileNotFoundError, UnknownEvidenceError, QuestionsError) as error:
+    except (*_WEEK_ERRORS, UnknownEvidenceError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
@@ -143,7 +153,7 @@ def _pick(context: Context) -> int:
             _show_progress,
             context.args.again,
         )
-    except (FileNotFoundError, LLMError, QuestionsError) as error:
+    except (*_WEEK_ERRORS, LLMError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
@@ -176,11 +186,18 @@ def _report_evaluation(week: str, result: Evaluation) -> int:
 def _week_config_llm(context: Context) -> tuple[str, Config, LLMClient]:
     config = context.config()
     week, _, _ = context.week()
-    return week, config, context.connect(config.model)
+    try:
+        return week, config, context.connect(config.model)
+    except LLMAccessError as error:
+        context.parser.error(str(error))
 
 
 def _show_progress(done: int, total: int) -> None:
     print(f"  {done}/{total} threads summarised", file=sys.stderr)
+
+
+def _failed_command(error: subprocess.CalledProcessError) -> str:
+    return f"{' '.join(error.cmd[:3])} failed: {error.stderr.strip()}"
 
 
 def _tokens(usage: Usage) -> str:

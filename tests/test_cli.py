@@ -1,4 +1,5 @@
 import io
+import subprocess
 import tomllib
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -7,9 +8,10 @@ from types import SimpleNamespace
 import pytest
 
 from devlog.cli import main
+from devlog.collectors.notes import InboxCollector
 from devlog.events import Event, read_events, write_events
 from devlog.interview import Questions
-from devlog.llm import LLMError, Usage
+from devlog.llm import LLMAccessError, LLMError, Usage
 from devlog.summarise import Claim, ClaimKind, ThreadSummary
 
 GUESS = Claim(text="Redis would be faster.", kind=ClaimKind.LESSON, evidence=())
@@ -167,6 +169,23 @@ def test_version_prints_the_version_in_pyproject(capsys):
     assert version in capsys.readouterr().out
 
 
+def test_a_config_naming_a_missing_repo_is_refused_in_one_line(tmp_path, capsys):
+    config_file = tmp_path / "config.toml"
+    config_file.write_text(f'github_user = "octocat"\njournal = "{tmp_path}"\nrepos = ["/gone"]\n')
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "notes"])
+    assert "repos: /gone is not a directory" in capsys.readouterr().err.splitlines()[-1]
+
+
+def test_a_config_that_is_not_toml_is_refused_with_its_file(config_file, capsys):
+    config_file.write_text("journal = \n")
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "notes"])
+    assert str(config_file) in capsys.readouterr().err
+
+
 def test_collect_writes_all_sources_in_time_order(config_file, tmp_path, capsys):
     collectors = [collector(event("git", 20), event("git", 17)), collector(event("notes", 18))]
 
@@ -193,6 +212,28 @@ def test_a_failing_collector_stops_the_run(config_file, tmp_path):
     assert not (tmp_path / ".devlog").exists()
 
 
+def test_collect_reports_a_failed_command_with_its_stderr(config_file, capsys):
+    def fail(config):
+        raise subprocess.CalledProcessError(1, ["gh", "api", "graphql"], stderr="run gh auth login")
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "collect"], build=fail)
+    assert "run gh auth login" in capsys.readouterr().err
+
+
+def test_collect_reports_a_broken_inbox_with_its_line(config_file, tmp_path, capsys):
+    inbox = tmp_path / "inbox.md"
+    inbox.write_text("- a note under no date heading\n")
+
+    with pytest.raises(SystemExit):
+        main(
+            ["--config", str(config_file), "collect"],
+            build=lambda config: [InboxCollector(inbox, [])],
+        )
+    err = capsys.readouterr().err
+    assert str(inbox) in err and "line 1" in err
+
+
 def test_draft_prints_where_the_entry_is_and_what_was_dropped(
     config_file, week_folder, tmp_path, capsys
 ):
@@ -202,6 +243,25 @@ def test_draft_prints_where_the_entry_is_and_what_was_dropped(
     assert status == 0
     assert str(tmp_path / "entries" / "2026-W47.md") in out
     assert "claims dropped: 1" in out
+
+
+def test_draft_without_an_api_key_asks_no_thread(config_file, week_folder, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # Whatever else the SDK finds to sign in with, no request of this test leaves the machine.
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "draft", "--week", "2026-W47"])
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+def test_a_rejected_api_key_ends_draft_with_one_line(config_file, week_folder, capsys):
+    def reject(system, prompt, output, tools):
+        raise LLMAccessError("the API key was rejected")
+
+    with pytest.raises(SystemExit):
+        draft(config_file, reject)
+    assert "rejected" in capsys.readouterr().err
 
 
 def test_draft_overwrite_replaces_an_edited_entry(config_file, week_folder, tmp_path):

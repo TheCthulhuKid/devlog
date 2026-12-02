@@ -90,6 +90,9 @@ devlog needs Python 3.14 or later, `git`, and the GitHub CLI (`gh`), logged in. 
 needs an Anthropic API key in the `ANTHROPIC_API_KEY` environment variable; a busy week of about
 240 commits costs a few dollars.
 
+I use Claude through the Anthropic API with a key, so that is the only way to sign in that devlog
+supports, and the only provider. If you need another one, open an issue.
+
 ```sh
 uv tool install git+https://github.com/TheCthulhuKid/devlog
 ```
@@ -102,7 +105,7 @@ devlog reads `~/.config/devlog/config.toml`, or the file given with `--config`. 
 github_user = "octocat"
 journal = "~/notes/journal"            # the notes repo entries are written to; must exist
 repos = ["~/projects/devlog"]          # git repos to read; each must exist
-notes_paths = ["~/projects/devlog/PLAN.md"]  # optional: Markdown files or folders, such as plans
+notes_paths = ["~/projects/devlog/PLAN.md"]  # optional: Markdown files or folders; each must exist
 ignored_files = ["*.snap"]             # optional: extra patterns for files to leave out of commits
 model = "claude-opus-5-5"              # optional: the Claude model that writes drafts (the default)
 ```

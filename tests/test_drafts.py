@@ -8,6 +8,7 @@ from devlog.collectors.base import run_command
 from devlog.digest import RepoDigest
 from devlog.drafts import (
     EntryEditedError,
+    NoEventsError,
     UnknownEvidenceError,
     draft_week,
     pick_week,
@@ -137,7 +138,7 @@ def test_a_thread_the_llm_fails_on_is_skipped_and_reported(journal):
 
 
 def test_draft_without_events_says_to_collect_first(journal):
-    with pytest.raises(FileNotFoundError, match="devlog collect --week 2026-W47"):
+    with pytest.raises(NoEventsError, match="devlog collect --week 2026-W47"):
         draft_week(WEEK, journal, [], FakeLLM(), run_command)
 
 

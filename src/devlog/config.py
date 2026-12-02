@@ -18,8 +18,15 @@ def _existing_directory(path: Path) -> Path:
     return path.resolve()
 
 
+def _existing_path(path: Path) -> Path:
+    if not path.exists():
+        raise ValueError(f"{path} does not exist")
+    return path
+
+
 UserPath = Annotated[Path, AfterValidator(Path.expanduser)]
 ExistingDirectory = Annotated[UserPath, AfterValidator(_existing_directory)]
+ExistingPath = Annotated[UserPath, AfterValidator(_existing_path)]
 
 
 class Config(BaseModel):
@@ -30,7 +37,7 @@ class Config(BaseModel):
     github_user: str
     journal: ExistingDirectory
     repos: tuple[ExistingDirectory, ...]
-    notes_paths: tuple[UserPath, ...] = ()
+    notes_paths: tuple[ExistingPath, ...] = ()
     ignored_files: tuple[str, ...] = ()
     model: str = "claude-opus-5-5"
 
