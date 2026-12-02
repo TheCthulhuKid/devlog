@@ -174,6 +174,10 @@ command, which must be logged in), your inbox and your note files, and writes th
 `.devlog/<week>/events.jsonl` in the journal folder. A week runs from Monday 00:00 to the next Monday
 00:00 in your local timezone. If any source fails, nothing is written.
 
+A repo is known by its folder name. GitHub activity in a repository that is the `origin` of one of
+your `repos` is filed under that folder's name, so a folder named differently from its GitHub
+repository is still one repo in the entry. Other GitHub repositories keep GitHub's name.
+
 A note file that git tracks in one of your `repos` is collected from its commits: one event for each
 commit of yours that changes it, holding the change. Collecting a past week again finds the same
 notes, but an edit is not seen until it is committed. A note file git does not track is collected in

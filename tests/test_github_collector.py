@@ -40,7 +40,7 @@ COMMENT = {
 }
 
 
-def collect(authored=(), reviews=(), comments=()) -> list[Event]:
+def collect(authored=(), reviews=(), comments=(), folders=None) -> list[Event]:
     last_page = {"hasNextPage": False}
     reviews_page = {"pullRequestReviewContributions": {"pageInfo": last_page, "nodes": reviews}}
     user = {
@@ -54,7 +54,7 @@ def collect(authored=(), reviews=(), comments=()) -> list[Event]:
         data = {"user": user, "nodes": branches}
         return json.dumps(authored if args[1] == "search" else {"data": data})
 
-    return GitHubCollector("octocat", run).collect(*WEEK)
+    return GitHubCollector("octocat", run, folders or {}).collect(*WEEK)
 
 
 def test_opened_pr_becomes_an_event_with_its_description():
@@ -107,3 +107,11 @@ def test_comment_on_your_own_pr_is_a_separate_event_with_its_own_link():
             "https://github.com/octocat/devlog/pull/12#issuecomment-1",
         ),
     ]
+
+
+def test_an_event_of_a_configured_repo_carries_its_folder_name():
+    renamed = PULL_REQUEST | {"url": "https://github.com/Octocat/DevLog/pull/12"}
+
+    [event] = collect(authored=[renamed], folders={"octocat/devlog": "devlog-work"})
+
+    assert event.repo == "devlog-work"
