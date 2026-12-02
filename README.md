@@ -197,9 +197,9 @@ done. Changing the summary prompt or the `model` asks for every thread again. Sa
 deleted; remove the folder to start the week afresh. `draft` ends by printing the tokens the run spent,
 such as `tokens: 412,300 in (0 from cache), 96,150 out`; a run that reused every summary spends none.
 
-The entry opens with what the week's work was, one line per repo. A repo with several threads gets a
-digest of them, written by one more request per such repo; a repo with one thread keeps that thread's
-line. The line of every thread is in `.devlog/<week>/threads.md`. If a digest fails, the entry lists
+The entry opens with what the week's work was, one line per repo, the repo with the most threads
+first. A repo with several threads gets a digest of them, written by one more request per such repo; a
+repo with one thread keeps that thread's line. The line of every thread is in `.devlog/<week>/threads.md`. If a digest fails, the entry lists
 that repo's threads instead and the command exits with status 1.
 
 A week's threads claim more than anyone rereads, so when they make more than 20 claims, one more
