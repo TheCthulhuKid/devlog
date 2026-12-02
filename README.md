@@ -202,7 +202,9 @@ Each summary is saved in `.devlog/<week>/summaries/` as soon as it is made, so r
 pays for threads that are new or whose events changed, and a run that stops halfway keeps what it has
 done. Changing the summary prompt or the `model` asks for every thread again. Saved summaries are never
 deleted; remove the folder to start the week afresh. `draft` ends by printing the tokens the run spent,
-such as `tokens: 412,300 in (0 from cache), 96,150 out`; a run that reused every summary spends none.
+such as `tokens: 412,300 in (118,400 from cache, 131,700 written to it), 96,150 out`; a run that reused
+every summary spends none. Tokens read from the cache cost a fraction of the input price, tokens written
+to it a little more than the input price.
 
 The entry opens with what the week's work was, one line per repo, the repo with the most threads
 first. A repo with several threads gets a digest of them, written by one more request per such repo; a

@@ -25,7 +25,10 @@ def client_answering(stop_reason: str, *texts: str) -> AnthropicClient:
 
 
 def client_replying(
-    stop_reason: str, content: list[dict], sent: list[dict] | None = None
+    stop_reason: str,
+    content: list[dict],
+    sent: list[dict] | None = None,
+    usage: dict | None = None,
 ) -> AnthropicClient:
     message = {
         "id": "msg_1",
@@ -35,7 +38,7 @@ def client_replying(
         "content": content,
         "stop_reason": stop_reason,
         "stop_sequence": None,
-        "usage": {"input_tokens": 1, "output_tokens": 1},
+        "usage": usage or {"input_tokens": 1, "output_tokens": 1},
     }
     return client_receiving(200, message, sent)
 
@@ -109,6 +112,20 @@ def test_usage_adds_up_over_every_request_of_an_answer():
         client.complete("You summarise work.", "Summarise this thread.", Summary, [tool])
 
     assert client.usage == Usage(input=10, cached=0, output=10)
+
+
+def test_usage_shows_cache_writes_apart_from_reads():
+    spent = {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 30,
+        "cache_creation_input_tokens": 500,
+        "output_tokens": 7,
+    }
+    client = client_replying("end_turn", [ANSWER], usage=spent)
+
+    client.complete("You summarise work.", "Summarise this thread.", Summary)
+
+    assert client.usage == Usage(input=532, cached=30, output=7, written=500)
 
 
 def test_a_request_with_tools_asks_for_caching():

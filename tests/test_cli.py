@@ -48,7 +48,7 @@ def run(config_file, complete, command: str, *options: str) -> int:
             return Questions(questions=())
         return complete(system, prompt, output, tools)
 
-    llm = SimpleNamespace(complete=answer, model="fake", usage=Usage(1200, 1000, 340))
+    llm = SimpleNamespace(complete=answer, model="fake", usage=Usage(1200, 1000, 340, 150))
     arguments = ["--config", str(config_file), command, "--week", "2026-W47", *options]
     return main(arguments, connect=lambda model: llm)
 
@@ -299,7 +299,7 @@ def test_sample_prints_the_claims_of_the_chosen_threads(config_file, week_folder
     out = capsys.readouterr().out
     assert status == 0
     assert "Added a cache." in out and "Redis would be faster." in out
-    assert "1,200 in" in out
+    assert "1,200 in" in out and "150 written" in out
 
 
 def test_pick_prints_the_kept_claims(config_file, week_folder, capsys):

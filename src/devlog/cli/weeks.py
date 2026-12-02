@@ -201,4 +201,5 @@ def _failed_command(error: subprocess.CalledProcessError) -> str:
 
 
 def _tokens(usage: Usage) -> str:
-    return f"tokens: {usage.input:,} in ({usage.cached:,} from cache), {usage.output:,} out"
+    cache = f"{usage.cached:,} from cache, {usage.written:,} written to it"
+    return f"tokens: {usage.input:,} in ({cache}), {usage.output:,} out"

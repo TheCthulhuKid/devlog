@@ -41,15 +41,22 @@ class Tool:
 
 @dataclass(frozen=True)
 class Usage:
-    """Tokens spent: `input` counts everything sent, of which `cached` was read from the cache."""
+    """Tokens spent: `input` counts everything sent.
+
+    Of `input`, `cached` was read from the cache and `written` was stored in it.
+    """
 
     input: int = 0
     cached: int = 0
     output: int = 0
+    written: int = 0
 
     def __add__(self, other: Usage) -> Usage:
         return Usage(
-            self.input + other.input, self.cached + other.cached, self.output + other.output
+            self.input + other.input,
+            self.cached + other.cached,
+            self.output + other.output,
+            self.written + other.written,
         )
 
 
@@ -151,7 +158,7 @@ class AnthropicClient:
     def _spend(self, usage: anthropic.types.beta.BetaUsage) -> None:
         cached = usage.cache_read_input_tokens or 0
         written = usage.cache_creation_input_tokens or 0
-        spent = Usage(usage.input_tokens + cached + written, cached, usage.output_tokens)
+        spent = Usage(usage.input_tokens + cached + written, cached, usage.output_tokens, written)
         with self._lock:
             self._usage += spent
 
