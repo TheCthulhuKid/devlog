@@ -90,6 +90,9 @@ devlog needs Python 3.14 or later, `git`, and the GitHub CLI (`gh`), logged in. 
 needs an Anthropic API key in the `ANTHROPIC_API_KEY` environment variable; a busy week of about
 240 commits costs a few dollars.
 
+I use Claude through the Anthropic API with a key, so that is the only way to sign in that devlog
+supports, and the only provider. If you need another one, open an issue.
+
 ```sh
 uv tool install git+https://github.com/TheCthulhuKid/devlog
 ```

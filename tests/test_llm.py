@@ -5,7 +5,7 @@ import httpx2
 import pytest
 from pydantic import BaseModel
 
-from devlog.llm import AnthropicClient, LLMError, SavedAnswers, Tool, Usage
+from devlog.llm import AnthropicClient, LLMAccessError, LLMError, SavedAnswers, Tool, Usage
 
 
 class Summary(BaseModel):
@@ -34,7 +34,11 @@ def client_replying(stop_reason: str, content: list[dict]) -> AnthropicClient:
         "stop_sequence": None,
         "usage": {"input_tokens": 1, "output_tokens": 1},
     }
-    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json=message))
+    return client_receiving(200, message)
+
+
+def client_receiving(status: int, body: dict) -> AnthropicClient:
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(status, json=body))
     http_client = anthropic.DefaultHttpxClient(transport=transport)
     sdk = anthropic.Anthropic(api_key="test", http_client=http_client, max_retries=0)
     return AnthropicClient(sdk, "claude-opus-5-5")
@@ -52,6 +56,14 @@ def test_a_refusal_is_an_error_not_an_empty_answer():
     client = client_answering("refusal")
 
     with pytest.raises(LLMError, match="refusal"):
+        client.complete("You summarise work.", "Summarise this thread.", Summary)
+
+
+def test_a_rejected_key_is_an_access_error_not_a_failed_answer():
+    error = {"type": "authentication_error", "message": "invalid x-api-key"}
+    client = client_receiving(401, {"type": "error", "error": error})
+
+    with pytest.raises(LLMAccessError, match="rejected"):
         client.complete("You summarise work.", "Summarise this thread.", Summary)
 
 

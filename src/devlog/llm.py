@@ -23,6 +23,10 @@ class LLMError(RuntimeError):
     """The model did not return a complete answer."""
 
 
+class LLMAccessError(RuntimeError):
+    """The API key is missing or was rejected, so no answer can be had at all."""
+
+
 @dataclass(frozen=True)
 class Tool:
     """Anything the model might call while answering: `run` gets a validated `input` instance."""
@@ -131,6 +135,8 @@ class AnthropicClient:
             response = runner.until_done()
         except ValidationError as error:
             raise LLMError("the model's answer was cut short or did not fit the schema") from error
+        except anthropic.AuthenticationError as error:
+            raise LLMAccessError("the Anthropic API key was rejected") from error
 
         if failures:
             raise LLMError("a tool failed while the model was answering") from failures[0]
@@ -194,5 +200,11 @@ class SavedAnswers:
 
 
 def connect_anthropic(model: str) -> AnthropicClient:
-    """Return a client for `model`. The SDK reads the key from `ANTHROPIC_API_KEY`."""
-    return AnthropicClient(anthropic.Anthropic(), model)
+    """Return a client for `model`, signed in with the key in `ANTHROPIC_API_KEY`.
+
+    Raises `LLMAccessError` if the key is not set.
+    """
+    client = anthropic.Anthropic()
+    if client.api_key is None:
+        raise LLMAccessError("ANTHROPIC_API_KEY is not set")
+    return AnthropicClient(client, model)

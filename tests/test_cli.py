@@ -11,7 +11,7 @@ from devlog.cli import main
 from devlog.collectors.notes import InboxCollector
 from devlog.events import Event, read_events, write_events
 from devlog.interview import Questions
-from devlog.llm import LLMError, Usage
+from devlog.llm import LLMAccessError, LLMError, Usage
 from devlog.summarise import Claim, ClaimKind, ThreadSummary
 
 GUESS = Claim(text="Redis would be faster.", kind=ClaimKind.LESSON, evidence=())
@@ -226,6 +226,25 @@ def test_draft_prints_where_the_entry_is_and_what_was_dropped(
     assert status == 0
     assert str(tmp_path / "entries" / "2026-W47.md") in out
     assert "claims dropped: 1" in out
+
+
+def test_draft_without_an_api_key_asks_no_thread(config_file, week_folder, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # Whatever else the SDK finds to sign in with, no request of this test leaves the machine.
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "draft", "--week", "2026-W47"])
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+def test_a_rejected_api_key_ends_draft_with_one_line(config_file, week_folder, capsys):
+    def reject(system, prompt, output, tools):
+        raise LLMAccessError("the API key was rejected")
+
+    with pytest.raises(SystemExit):
+        draft(config_file, reject)
+    assert "rejected" in capsys.readouterr().err
 
 
 def test_draft_overwrite_replaces_an_edited_entry(config_file, week_folder, tmp_path):

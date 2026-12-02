@@ -22,7 +22,9 @@ from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_we
 from devlog.events import write_events
 from devlog.inbox import InboxError
 from devlog.interview import QuestionsError
-from devlog.llm import LLMClient, LLMError, Usage
+from devlog.llm import LLMAccessError, LLMClient, LLMError, Usage
+
+_WEEK_ERRORS = (NoEventsError, QuestionsError, LLMAccessError)
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -91,7 +93,7 @@ def _draft(context: Context) -> int:
             _show_progress,
             context.args.overwrite,
         )
-    except (NoEventsError, EntryEditedError, QuestionsError) as error:
+    except (*_WEEK_ERRORS, EntryEditedError) as error:
         context.parser.error(str(error))
     return _report_draft(week, result)
 
@@ -132,7 +134,7 @@ def _sample(context: Context) -> int:
             _show_progress,
             args.again,
         )
-    except (NoEventsError, UnknownEvidenceError, QuestionsError) as error:
+    except (*_WEEK_ERRORS, UnknownEvidenceError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
@@ -151,7 +153,7 @@ def _pick(context: Context) -> int:
             _show_progress,
             context.args.again,
         )
-    except (NoEventsError, LLMError, QuestionsError) as error:
+    except (*_WEEK_ERRORS, LLMError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
@@ -184,7 +186,10 @@ def _report_evaluation(week: str, result: Evaluation) -> int:
 def _week_config_llm(context: Context) -> tuple[str, Config, LLMClient]:
     config = context.config()
     week, _, _ = context.week()
-    return week, config, context.connect(config.model)
+    try:
+        return week, config, context.connect(config.model)
+    except LLMAccessError as error:
+        context.parser.error(str(error))
 
 
 def _show_progress(done: int, total: int) -> None:
