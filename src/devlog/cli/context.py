@@ -1,6 +1,7 @@
 """What `main` hands to every command."""
 
 import argparse
+import tomllib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -31,6 +32,8 @@ class Context:
             return load_config(self.args.config)
         except ValidationError as error:
             self.parser.error(f"{self.args.config}: {_problems(error)}")
+        except tomllib.TOMLDecodeError as error:
+            self.parser.error(f"{self.args.config}: {error}")
         except (OSError, ValueError) as error:
             self.parser.error(str(error))
 
