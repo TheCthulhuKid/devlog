@@ -1,12 +1,13 @@
 """The commands that work on one week: `collect`, `draft`, `sample`, `pick` and `evaluate`."""
 
 import argparse
+import subprocess
 import sys
 from collections import Counter
 
 from devlog.cli.context import Context
 from devlog.collectors.base import run_command
-from devlog.collectors.registry import collect_events
+from devlog.collectors.registry import INBOX_NAME, collect_events
 from devlog.config import Config
 from devlog.drafts import (
     DraftResult,
@@ -19,6 +20,7 @@ from devlog.drafts import (
 )
 from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
 from devlog.events import write_events
+from devlog.inbox import InboxError
 from devlog.interview import QuestionsError
 from devlog.llm import LLMClient, LLMError, Usage
 
@@ -62,7 +64,12 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
 def _collect(context: Context) -> int:
     config = context.config()
     week, start, end = context.week()
-    events = collect_events(context.build(config), start, end)
+    try:
+        events = collect_events(context.build(config), start, end)
+    except subprocess.CalledProcessError as error:
+        context.parser.error(_failed_command(error))
+    except InboxError as error:
+        context.parser.error(f"{config.journal / INBOX_NAME}: {error}")
     events_file = config.journal / ".devlog" / week / "events.jsonl"
     events_file.parent.mkdir(parents=True, exist_ok=True)
     write_events(events, events_file)
@@ -182,6 +189,10 @@ def _week_config_llm(context: Context) -> tuple[str, Config, LLMClient]:
 
 def _show_progress(done: int, total: int) -> None:
     print(f"  {done}/{total} threads summarised", file=sys.stderr)
+
+
+def _failed_command(error: subprocess.CalledProcessError) -> str:
+    return f"{' '.join(error.cmd[:3])} failed: {error.stderr.strip()}"
 
 
 def _tokens(usage: Usage) -> str:

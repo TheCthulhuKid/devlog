@@ -1,4 +1,5 @@
 import io
+import subprocess
 import tomllib
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -7,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from devlog.cli import main
+from devlog.collectors.notes import InboxCollector
 from devlog.events import Event, read_events, write_events
 from devlog.interview import Questions
 from devlog.llm import LLMError, Usage
@@ -191,6 +193,28 @@ def test_a_failing_collector_stops_the_run(config_file, tmp_path):
     with pytest.raises(RuntimeError, match="gh is not logged in"):
         main(["--config", str(config_file), "collect"], build=lambda config: collectors)
     assert not (tmp_path / ".devlog").exists()
+
+
+def test_collect_reports_a_failed_command_with_its_stderr(config_file, capsys):
+    def fail(config):
+        raise subprocess.CalledProcessError(1, ["gh", "api", "graphql"], stderr="run gh auth login")
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "collect"], build=fail)
+    assert "run gh auth login" in capsys.readouterr().err
+
+
+def test_collect_reports_a_broken_inbox_with_its_line(config_file, tmp_path, capsys):
+    inbox = tmp_path / "inbox.md"
+    inbox.write_text("- a note under no date heading\n")
+
+    with pytest.raises(SystemExit):
+        main(
+            ["--config", str(config_file), "collect"],
+            build=lambda config: [InboxCollector(inbox, [])],
+        )
+    err = capsys.readouterr().err
+    assert str(inbox) in err and "line 1" in err
 
 
 def test_draft_prints_where_the_entry_is_and_what_was_dropped(
