@@ -169,6 +169,15 @@ def test_version_prints_the_version_in_pyproject(capsys):
     assert version in capsys.readouterr().out
 
 
+def test_a_config_naming_a_missing_repo_is_refused_in_one_line(tmp_path, capsys):
+    config_file = tmp_path / "config.toml"
+    config_file.write_text(f'github_user = "octocat"\njournal = "{tmp_path}"\nrepos = ["/gone"]\n')
+
+    with pytest.raises(SystemExit):
+        main(["--config", str(config_file), "notes"])
+    assert "repos: /gone is not a directory" in capsys.readouterr().err.splitlines()[-1]
+
+
 def test_collect_writes_all_sources_in_time_order(config_file, tmp_path, capsys):
     collectors = [collector(event("git", 20), event("git", 17)), collector(event("notes", 18))]
 

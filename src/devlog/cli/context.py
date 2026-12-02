@@ -5,6 +5,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from pydantic import ValidationError
+
 from devlog.collectors.base import Collector
 from devlog.config import Config, load_config
 from devlog.inbox import OpenEditor
@@ -27,6 +29,8 @@ class Context:
         """The config file, read and validated. An unusable file ends the command."""
         try:
             return load_config(self.args.config)
+        except ValidationError as error:
+            self.parser.error(f"{self.args.config}: {_problems(error)}")
         except (OSError, ValueError) as error:
             self.parser.error(str(error))
 
@@ -39,3 +43,10 @@ class Context:
             return week, *week_bounds(week)
         except ValueError as error:
             self.parser.error(str(error))
+
+
+def _problems(error: ValidationError) -> str:
+    return "; ".join(
+        f"{problem['loc'][0]}: {problem['msg'].removeprefix('Value error, ')}"
+        for problem in error.errors()
+    )
