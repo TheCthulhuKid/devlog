@@ -2,6 +2,22 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [0.5.1] - 2026-12-02
+
+### Changed
+
+- The Threads section of an entry lists the repo with the most threads first; repos with the same
+  number of threads keep the order of their first thread.
+
+### Fixed
+
+- A pull request, issue, review or comment now joins its commits when the repo's folder is named
+  differently from its GitHub repository: the GitHub event is named after the folder whose `origin`
+  is that repository. A week collected before keeps the old names until it is collected again,
+  and its regrouped threads are then summarised again.
+- A `#number` in the body of a note file no longer joins the pull requests or issues it mentions
+  into one thread. A number in a note's title, such as an inbox note naming `#12`, still does.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
@@ -90,7 +106,10 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 The first release: `collect`, `draft`, `sample`, `pick`, `stats` and `evaluate`.
 
+[0.5.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TheCthulhuKid/devlog/releases/tag/v0.1.0
