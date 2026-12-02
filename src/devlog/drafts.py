@@ -34,6 +34,10 @@ class EntryEditedError(Exception):
     """The week's entry was edited after it was drafted, so a new draft would lose the edits."""
 
 
+class NoEventsError(Exception):
+    """The week has no collected events yet."""
+
+
 class UnknownEvidenceError(Exception):
     """No thread of the week holds the evidence asked for."""
 
@@ -306,7 +310,7 @@ def _week_threads(folder: Path, week: str) -> tuple[list[Thread], list[str]]:
     """Return the week's threads with the answers given so far, and a report of unused answers."""
     events_file = folder / "events.jsonl"
     if not events_file.exists():
-        raise FileNotFoundError(f"no events for {week}: run `devlog collect --week {week}` first")
+        raise NoEventsError(f"no events for {week}: run `devlog collect --week {week}` first")
     return with_answers(group_events(read_events(events_file)), _answers(folder))
 
 

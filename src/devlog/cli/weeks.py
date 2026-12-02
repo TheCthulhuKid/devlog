@@ -11,6 +11,7 @@ from devlog.config import Config
 from devlog.drafts import (
     DraftResult,
     EntryEditedError,
+    NoEventsError,
     UnknownEvidenceError,
     draft_week,
     pick_week,
@@ -83,7 +84,7 @@ def _draft(context: Context) -> int:
             _show_progress,
             context.args.overwrite,
         )
-    except (FileNotFoundError, EntryEditedError, QuestionsError) as error:
+    except (NoEventsError, EntryEditedError, QuestionsError) as error:
         context.parser.error(str(error))
     return _report_draft(week, result)
 
@@ -124,7 +125,7 @@ def _sample(context: Context) -> int:
             _show_progress,
             args.again,
         )
-    except (FileNotFoundError, UnknownEvidenceError, QuestionsError) as error:
+    except (NoEventsError, UnknownEvidenceError, QuestionsError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
@@ -143,7 +144,7 @@ def _pick(context: Context) -> int:
             _show_progress,
             context.args.again,
         )
-    except (FileNotFoundError, LLMError, QuestionsError) as error:
+    except (NoEventsError, LLMError, QuestionsError) as error:
         context.parser.error(str(error))
     print(text)
     print(_tokens(llm.usage))
