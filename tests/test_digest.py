@@ -44,12 +44,3 @@ def test_a_repo_whose_digest_fails_keeps_its_thread_lines():
     assert "Change 1." in lines[0] and "Change 3." in lines[1]
     [failure] = report
     assert "shortener" in failure and "the model refused" in failure
-
-
-def test_the_repo_with_the_most_threads_comes_first():
-    week = [summarised("billing", 1), summarised("shortener", 2), summarised("shortener", 3)]
-
-    lines, _ = digest_threads(week, fake(lambda *_: RepoDigest(text="Rate limiting landed.")))
-
-    first, second = lines
-    assert "shortener" in first and "billing" in second

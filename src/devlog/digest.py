@@ -24,16 +24,15 @@ def digest_threads(
 ) -> tuple[list[str], list[str]]:
     """Return the entry's lines for the week's work, one per repo, and a report of failures.
 
-    The repo with the most threads comes first. A repo with one thread keeps that thread's
-    line. A repo the LLM fails on keeps all its thread lines, and the report has a line
-    saying why.
+    A repo with one thread keeps that thread's line. A repo the LLM fails on keeps all its
+    thread lines, and the report has a line saying why.
     """
     by_repo: dict[str | None, list[str]] = {}
     for thread, summary in summarised:
         by_repo.setdefault(thread.repo, []).append(thread_line(thread, summary))
 
     lines, report = [], []
-    for repo, threads in sorted(by_repo.items(), key=lambda item: len(item[1]), reverse=True):
+    for repo, threads in by_repo.items():
         try:
             lines += _digested(repo, threads, llm)
         except LLMError as error:
