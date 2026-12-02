@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [0.5.3] - 2026-12-02
+
+### Changed
+
+- `draft` and `sample` cost less: while Claude reads diffs and files for a thread, the earlier
+  turns of that conversation are read from Anthropic's prompt cache. On two sample runs this
+  took 13% and 25% off the cost of the input tokens.
+- The `tokens:` line also shows what was written to the cache, such as
+  `tokens: 412,300 in (118,400 from cache, 131,700 written to it), 96,150 out`. A token read
+  from the cache costs a fraction of the input price, a token written to it a little more.
+
 ## [0.5.2] - 2026-12-02
 
 ### Changed
@@ -121,6 +132,7 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 The first release: `collect`, `draft`, `sample`, `pick`, `stats` and `evaluate`.
 
+[0.5.3]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.1...v0.5.0
