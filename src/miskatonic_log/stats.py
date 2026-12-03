@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from devlog.entry import sections
+from miskatonic_log.entry import sections
 
 
 @dataclass(frozen=True)
@@ -68,10 +68,10 @@ def journal_stats(journal: Path) -> list[WeekEdits]:
     """Compare each week's draft in `journal` with its entry, oldest week first.
 
     A week whose entry does not exist is left out. The result is also written to
-    `.devlog/metrics.jsonl`, one line per week, replacing what was there.
+    `.miskatonic-log/metrics.jsonl`, one line per week, replacing what was there.
     """
     weeks = []
-    for draft_file in sorted((journal / ".devlog").glob("*/draft.md")):
+    for draft_file in sorted((journal / ".miskatonic-log").glob("*/draft.md")):
         week = draft_file.parent.name
         entry_file = journal / "entries" / f"{week}.md"
         if not entry_file.exists():
@@ -81,7 +81,7 @@ def journal_stats(journal: Path) -> list[WeekEdits]:
         weeks.append(WeekEdits(week, compare_entries(draft, final)))
 
     rows = [_row(week) for week in weeks]
-    metrics_file = journal / ".devlog" / "metrics.jsonl"
+    metrics_file = journal / ".miskatonic-log" / "metrics.jsonl"
     metrics_file.parent.mkdir(parents=True, exist_ok=True)
     metrics_file.write_text("".join(f"{json.dumps(row)}\n" for row in rows), encoding="utf-8")
     return weeks

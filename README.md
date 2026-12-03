@@ -1,4 +1,6 @@
-# devlog
+# MiskatonicLog
+
+An engineering journal for the things you'd rather not forget.
 
 Turns a week of git history, GitHub activity and notes into an engineering journal entry: what the
 week's work was, the decisions made, the dead ends, the lessons and what is still open. Every
@@ -8,8 +10,8 @@ left out.
 I built it because I find it hard to look back on what I have done and learn from it, especially
 when I work with a coding agent.
 
-It is a command-line tool. `devlog collect` gathers the week's events, `devlog draft` asks Claude
-to summarise them into an entry, you edit the entry, and `devlog stats` and `devlog evaluate`
+It is a command-line tool. `mlog collect` gathers the week's events, `mlog draft` asks Claude
+to summarise them into an entry, you edit the entry, and `mlog stats` and `mlog evaluate`
 measure how good the draft was.
 
 ## A sample entry
@@ -86,20 +88,22 @@ Improving this is the first item on the [roadmap](#roadmap).
 
 ## Install
 
-devlog needs Python 3.14 or later, `git`, and the GitHub CLI (`gh`), logged in. `draft` also
+MiskatonicLog needs Python 3.14 or later, `git`, and the GitHub CLI (`gh`), logged in. `draft` also
 needs an Anthropic API key in the `ANTHROPIC_API_KEY` environment variable; a busy week of about
 240 commits costs a few dollars.
 
-I use Claude through the Anthropic API with a key, so that is the only way to sign in that devlog
-supports, and the only provider. If you need another one, open an issue.
+I use Claude through the Anthropic API with a key, so that is the only way to sign in that
+MiskatonicLog supports, and the only provider. If you need another one, open an issue.
 
 ```sh
-uv tool install git+https://github.com/TheCthulhuKid/devlog
+uv tool install git+https://github.com/TheCthulhuKid/miskatonic-log
 ```
 
 ## Configuration
 
-devlog reads `~/.config/devlog/config.toml`, or the file given with `--config`. Paths may start with `~`.
+MiskatonicLog reads `~/.config/miskatonic-log/config.toml`, or the file given with `--config`. While
+that file does not exist, a config left at `~/.config/devlog/config.toml` is read instead. Paths may
+start with `~`.
 
 ```toml
 github_user = "octocat"
@@ -110,7 +114,7 @@ ignored_files = ["*.snap"]             # optional: extra patterns for files to l
 model = "claude-opus-5-5"              # optional: the Claude model that writes drafts (the default)
 ```
 
-The `repos` list can also be changed with `devlog repos add` and `devlog repos remove` (see
+The `repos` list can also be changed with `mlog repos add` and `mlog repos remove` (see
 [repos](#repos)), which keep the file's comments and layout.
 
 Lockfiles, minified files and other generated files are always left out of commits. Claude Code's
@@ -137,7 +141,7 @@ that does not exist (`## 2026-13-45`) are errors too. Each error names the line.
 
 A note that starts with the name of one of your `repos` in square brackets belongs to that repo, and a
 second word in the brackets is the branch it was written on: the note then joins that branch's commits
-in the draft. Any other bracket is part of the note. `devlog note` writes notes in this format, and
+in the draft. Any other bracket is part of the note. `mlog note` writes notes in this format, and
 you can always edit the file by hand.
 
 A commit keeps its branch after the branch is merged through a GitHub pull request and deleted, so
@@ -152,29 +156,29 @@ decision or a lesson.
 ## Usage
 
 ```sh
-devlog collect                  # the last complete week (Monday to Sunday)
-devlog collect --week 2026-W47  # a given ISO week
-devlog draft --week 2026-W47    # write that week's draft entry from its collected events
-devlog sample --week 2026-W47 57bfef1 pull/15  # summarise only the threads holding this evidence
-devlog sample --week 2026-W47 --again 57bfef1  # ask afresh, to see how much the answers vary
-devlog pick --week 2026-W47     # try the selection prompt on that week's claims
-devlog pick --week 2026-W47 --again  # ask the pick afresh, to see how much it varies
-devlog stats                    # how much of each week's draft you kept
-devlog evaluate --week 2026-W45 # check a draft's commits and score it against your gold entry
-devlog note "chose FTS5 over embeddings"  # add a note to the inbox, from any folder
-devlog note --kind lesson "FTS5 needs a tokenizer setting for code"  # say what the note is
-devlog notes                    # this week's inbox notes, day by day
-devlog repos                    # the repos devlog reads
-devlog repos add                # read the repo of the current folder from now on
-devlog repos remove kult        # stop reading a repo
-devlog --version                # the installed version; CHANGELOG.md lists what each one changed
+mlog collect                  # the last complete week (Monday to Sunday)
+mlog collect --week 2026-W47  # a given ISO week
+mlog draft --week 2026-W47    # write that week's draft entry from its collected events
+mlog sample --week 2026-W47 57bfef1 pull/15  # summarise only the threads holding this evidence
+mlog sample --week 2026-W47 --again 57bfef1  # ask afresh, to see how much the answers vary
+mlog pick --week 2026-W47     # try the selection prompt on that week's claims
+mlog pick --week 2026-W47 --again  # ask the pick afresh, to see how much it varies
+mlog stats                    # how much of each week's draft you kept
+mlog evaluate --week 2026-W45 # check a draft's commits and score it against your gold entry
+mlog note "chose FTS5 over embeddings"  # add a note to the inbox, from any folder
+mlog note --kind lesson "FTS5 needs a tokenizer setting for code"  # say what the note is
+mlog notes                    # this week's inbox notes, day by day
+mlog repos                    # the repos MiskatonicLog reads
+mlog repos add                # read the repo of the current folder from now on
+mlog repos remove kult        # stop reading a repo
+mlog --version                # the installed version; CHANGELOG.md lists what each one changed
 ```
 
 ### collect
 
 `collect` reads your commits, your GitHub pull requests, issues, reviews and comments (through the `gh`
 command, which must be logged in), your inbox and your note files, and writes them, oldest first, to
-`.devlog/<week>/events.jsonl` in the journal folder. A week runs from Monday 00:00 to the next Monday
+`.miskatonic-log/<week>/events.jsonl` in the journal folder. A week runs from Monday 00:00 to the next Monday
 00:00 in your local timezone. If any source fails, nothing is written.
 
 A repo is known by its folder name. GitHub activity in a repository that is the `origin` of one of
@@ -190,7 +194,7 @@ week no longer finds it.
 ### draft
 
 `draft` groups the week's events into threads of work, asks Claude to summarise each one, and writes the
-entry twice in the journal folder: to `.devlog/<week>/draft.md`, which stays as generated, and to
+entry twice in the journal folder: to `.miskatonic-log/<week>/draft.md`, which stays as generated, and to
 `entries/<week>.md`, which is yours to edit. Running `draft` again replaces both, unless you have
 edited the entry: then it stops before asking Claude anything, and `--overwrite` replaces your edits
 with the new draft. It needs the week's `events.jsonl`, so run `collect` first, and an Anthropic API
@@ -198,7 +202,7 @@ key in the `ANTHROPIC_API_KEY` environment variable. Each thread is one paid API
 when the model reads a diff or a file. Four threads are summarised at a time, and a line such as
 `12/54 threads summarised` is printed as each one finishes.
 
-Each summary is saved in `.devlog/<week>/summaries/` as soon as it is made, so running `draft` again only
+Each summary is saved in `.miskatonic-log/<week>/summaries/` as soon as it is made, so running `draft` again only
 pays for threads that are new or whose events changed, and a run that stops halfway keeps what it has
 done. Changing the summary prompt or the `model` asks for every thread again. Saved summaries are never
 deleted; remove the folder to start the week afresh. `draft` ends by printing the tokens the run spent,
@@ -208,20 +212,20 @@ to it a little more than the input price.
 
 The entry opens with what the week's work was, one line per repo, the repo with the most threads
 first. A repo with several threads gets a digest of them, written by one more request per such repo; a
-repo with one thread keeps that thread's line. The line of every thread is in `.devlog/<week>/threads.md`. If a digest fails, the entry lists
+repo with one thread keeps that thread's line. The line of every thread is in `.miskatonic-log/<week>/threads.md`. If a digest fails, the entry lists
 that repo's threads instead and the command exits with status 1.
 
 A week's threads claim more than anyone rereads, so when they make more than 20 claims, one more
 request asks Claude to pick at most 20 for the entry. It picks by number: the claims are printed as the
 thread summaries wrote them. `draft` prints how many were kept, and the rest are in
-`.devlog/<week>/unselected.md`, written as entry lines under their kind so one can be pasted back. If
+`.miskatonic-log/<week>/unselected.md`, written as entry lines under their kind so one can be pasted back. If
 the pick fails, the draft holds every claim and the command exits with status 1. A pick that
 keeps nothing, or a number that was not listed, is not saved, so the next run asks again.
 
 One more request asks Claude for up to three questions about the week: work that was reverted or
 replaced, an attempt that was abandoned, a reason the commits do not give. Each names what it is
 about and offers a likely reason, so you confirm or correct a guess. They are written to
-`.devlog/<week>/questions.md`, each with its thread and room for your answer, and `draft` prints
+`.miskatonic-log/<week>/questions.md`, each with its thread and room for your answer, and `draft` prints
 how many are unanswered and where the file is. The file is written once: running `draft` again
 leaves it alone, so an answer is never lost. Delete it to have the questions asked again, for
 example after collecting the week again. A week with nothing to ask gets no file. If the request
@@ -240,7 +244,7 @@ Every statement in the draft names the commit, pull request, note or answer behi
 GitHub is a link; evidence with no web page (a note, an answer, or a commit from a repo with no
 GitHub remote) is named in
 code style instead. A statement is left out when it cites no evidence, or evidence from outside its own
-thread. `draft` prints how many were dropped and lists them in `.devlog/<week>/dropped.md`. All
+thread. `draft` prints how many were dropped and lists them in `.miskatonic-log/<week>/dropped.md`. All
 three files are rewritten on every run. A thread the model could not summarise is skipped and
 listed there too, and the command then exits with status 1.
 
@@ -275,7 +279,7 @@ The edit rate is the share of the draft's lines that are not in the entry: 1 - k
 non-blank lines under a `## ` heading count, and a line is kept when the same section of the entry
 holds it unchanged, so a reworded line counts as one removed and one added. Lines you add do not
 move the rate, and neither does the `Nothing this week.` line of an empty section. A week with no
-entry is left out. The same numbers, with each section's own, are written to `.devlog/metrics.jsonl`,
+entry is left out. The same numbers, with each section's own, are written to `.miskatonic-log/metrics.jsonl`,
 one line per week; the file is rewritten on every run.
 
 ### evaluate
@@ -283,7 +287,7 @@ one line per week; the file is rewritten on every run.
 `evaluate` compares a week's draft with the entry you wrote for it by hand in
 `gold/<week>.md`. It looks up every commit the draft cites in your repos and reports the ones that
 are missing or not pushed, and exits with status 1 if one is missing. It also writes
-`.devlog/<week>/scores.md`: each gold decision with the drafted decisions that cite one of its
+`.miskatonic-log/<week>/scores.md`: each gold decision with the drafted decisions that cite one of its
 commits, then the drafted decisions that cite none. Write `matched` or `missed` in the brackets of a
 gold decision, and `wrong` or `extra` for a drafted one, and run the command again to see the
 counts. The sheet is never replaced; delete it to start again.
@@ -294,7 +298,7 @@ counts. The sheet is never replaced; delete it to start again.
 another day. It only appends, so nothing you typed is changed. The words after `note` are the note;
 with none, it is read from standard input, and every further line stays part of the same note.
 
-For a longer note, `devlog note --edit` opens your editor (`$VISUAL`, else `$EDITOR`, which may hold
+For a longer note, `mlog note --edit` opens your editor (`$VISUAL`, else `$EDITOR`, which may hold
 arguments, as in `code --wait`) on an empty file; what you save is the note. Nothing is added if you
 save nothing, if the editor ends with an error or if neither variable is set.
 
@@ -349,7 +353,7 @@ Not built yet, in the order planned:
 
 1. Improve from the evaluation. One round of changes aimed at the result above, so that a draft
    gives the reason for a direction and not only the mechanism.
-2. Search past entries. `devlog search "channels"` prints the matching passages with their week.
+2. Search past entries. `mlog search "channels"` prints the matching passages with their week.
 3. Carry open questions forward. A question under "What's open?" appears in the next draft until
    evidence resolves it.
 4. A monthly roll-up of the themes and skills practised, each linked to its weekly entries.
@@ -366,7 +370,7 @@ uv sync --locked --group dev
 .venv/bin/python -m mypy
 ```
 
-In a clone, the tool itself runs the same way: `.venv/bin/python -m devlog collect`.
+In a clone, the tool itself runs the same way: `.venv/bin/python -m miskatonic_log collect`.
 
 To have git refuse a commit that fails the Ruff lint or format check, turn on the repo's hook once
 per clone:

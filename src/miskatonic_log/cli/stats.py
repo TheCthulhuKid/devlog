@@ -2,8 +2,8 @@
 
 import argparse
 
-from devlog.cli.context import Context
-from devlog.stats import journal_stats, total
+from miskatonic_log.cli.context import Context
+from miskatonic_log.stats import journal_stats, total
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

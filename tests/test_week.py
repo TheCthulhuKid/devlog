@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 
-from devlog.week import last_complete_week, week_bounds
+from miskatonic_log.week import last_complete_week, week_bounds
 
 
 def test_week_runs_from_monday_midnight_to_the_next_monday():

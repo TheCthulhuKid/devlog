@@ -1,8 +1,8 @@
 import json
 from datetime import UTC, datetime
 
-from devlog.collectors.github import GitHubCollector
-from devlog.events import Event
+from miskatonic_log.collectors.github import GitHubCollector
+from miskatonic_log.events import Event
 
 WEEK = (datetime(2026, 11, 16, tzinfo=UTC), datetime(2026, 11, 23, tzinfo=UTC))
 PULL_REQUEST = {

@@ -3,7 +3,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from devlog.config import add_repo, listed_repos, load_config, remove_repo
+from miskatonic_log.config import (
+    add_repo,
+    default_config_path,
+    listed_repos,
+    load_config,
+    remove_repo,
+)
 
 
 def test_config_with_a_missing_repo_path_is_rejected(tmp_path):
@@ -25,6 +31,16 @@ def test_config_with_a_missing_notes_path_is_rejected(tmp_path):
 
     with pytest.raises(ValidationError, match="PLAN.md does not exist"):
         load_config(config_file)
+
+
+def test_the_old_config_file_is_read_until_the_new_one_exists(tmp_path):
+    new, old = tmp_path / "miskatonic-log.toml", tmp_path / "devlog.toml"
+    old.write_text("")
+
+    assert default_config_path(new, old) == old
+
+    new.write_text("")
+    assert default_config_path(new, old) == new
 
 
 @pytest.fixture

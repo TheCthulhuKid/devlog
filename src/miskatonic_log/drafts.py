@@ -6,11 +6,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-from devlog.collectors.base import Runner
-from devlog.digest import digest_threads
-from devlog.entry import assemble_entry, drop_unsupported, list_claims, thread_line
-from devlog.events import read_events
-from devlog.interview import (
+from miskatonic_log.collectors.base import Runner
+from miskatonic_log.digest import digest_threads
+from miskatonic_log.entry import assemble_entry, drop_unsupported, list_claims, thread_line
+from miskatonic_log.events import read_events
+from miskatonic_log.interview import (
     QUESTION_NAME,
     Answer,
     QuestionsError,
@@ -19,11 +19,11 @@ from devlog.interview import (
     read_answers,
     with_answers,
 )
-from devlog.llm import LLMClient, LLMError, SavedAnswers, Usage
-from devlog.selection import RejectedPick, Selection, select_claims
-from devlog.summarise import Claim, ClaimKind, ThreadSummary, summarise_thread
-from devlog.templates import load
-from devlog.threads import Thread, group_events
+from miskatonic_log.llm import LLMClient, LLMError, SavedAnswers, Usage
+from miskatonic_log.selection import RejectedPick, Selection, select_claims
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary, summarise_thread
+from miskatonic_log.templates import load
+from miskatonic_log.threads import Thread, group_events
 
 Progress = Callable[[int, int], None]
 
@@ -89,7 +89,7 @@ def draft_week(
     an event, so a claim can cite it; an answer whose thread is not found is reported.
     Raises `QuestionsError` if the file cannot be read back.
     """
-    folder = journal / ".devlog" / week
+    folder = journal / ".miskatonic-log" / week
 
     threads, unused = _week_threads(folder, week)
 
@@ -174,7 +174,7 @@ def sample_week(
 
     Raises `UnknownEvidenceError` for evidence that no thread holds.
     """
-    folder = journal / ".devlog" / week
+    folder = journal / ".miskatonic-log" / week
     threads, _ = _week_threads(folder, week)
 
     unknown = [text for text in evidence if not any(_holds(thread, text) for thread in threads)]
@@ -211,7 +211,7 @@ def pick_week(
     With `again`, the pick is asked afresh and its answer is not saved, so the same prompt
     can be run several times to see how much its picks vary.
     """
-    folder = journal / ".devlog" / week
+    folder = journal / ".miskatonic-log" / week
     threads, _ = _week_threads(folder, week)
 
     saved = SavedAnswers(llm, folder / "summaries")
@@ -310,7 +310,7 @@ def _week_threads(folder: Path, week: str) -> tuple[list[Thread], list[str]]:
     """Return the week's threads with the answers given so far, and a report of unused answers."""
     events_file = folder / "events.jsonl"
     if not events_file.exists():
-        raise NoEventsError(f"no events for {week}: run `devlog collect --week {week}` first")
+        raise NoEventsError(f"no events for {week}: run `mlog collect --week {week}` first")
     return with_answers(group_events(read_events(events_file)), _answers(folder))
 
 

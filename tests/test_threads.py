@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-from devlog.events import Event, read_events
-from devlog.threads import Thread, group_events
+from miskatonic_log.events import Event, read_events
+from miskatonic_log.threads import Thread, group_events
 
 FIXTURES = Path(__file__).parent / "fixtures"
 RATE_LIMIT_COMMITS = {

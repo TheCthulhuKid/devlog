@@ -1,8 +1,8 @@
 import pytest
 from gitrepo import commit, git
 
-from devlog.collectors.base import run_command
-from devlog.evaluate import (
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.evaluate import (
     LinkStatus,
     check_links,
     count_marks,
@@ -91,7 +91,7 @@ def test_a_misspelt_mark_is_refused():
 
 
 def test_a_marked_sheet_is_not_replaced(tmp_path):
-    week = tmp_path / ".devlog" / "2026-W45"
+    week = tmp_path / ".miskatonic-log" / "2026-W45"
     week.mkdir(parents=True)
     (week / "draft.md").write_text("## Decisions\n\n- Chose a sliding window.\n")
     (tmp_path / "gold").mkdir()

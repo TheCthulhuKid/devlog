@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from devlog.tags import CommitType, Tag, type_from_subject
+from miskatonic_log.tags import CommitType, Tag, type_from_subject
 
 
 def test_a_tag_with_an_unknown_type_is_rejected():

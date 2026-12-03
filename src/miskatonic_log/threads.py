@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from devlog.events import Event
+from miskatonic_log.events import Event
 
 
 class Thread(BaseModel):

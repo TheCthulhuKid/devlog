@@ -3,13 +3,13 @@
 import argparse
 from pathlib import Path
 
-from devlog.cli.context import Context
-from devlog.config import add_repo, listed_repos, remove_repo
+from miskatonic_log.cli.context import Context
+from miskatonic_log.config import add_repo, listed_repos, remove_repo
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Add `repos` and its `add` and `remove` actions to the command line."""
-    repos = commands.add_parser("repos", help="list, add or remove the repos devlog reads")
+    repos = commands.add_parser("repos", help="list, add or remove the repos MiskatonicLog reads")
     repos.set_defaults(run=_repos)
     actions = repos.add_subparsers(dest="action")
     add = actions.add_parser("add", help="read a repo from now on")

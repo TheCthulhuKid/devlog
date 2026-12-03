@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/); each one is a git tag.
 
+## [Unreleased]
+
+### Changed
+
+- The project is now called MiskatonicLog. The command is `mlog`; `devlog` still works for now.
+  The package to install is `miskatonic-log`, and `python -m miskatonic_log` runs the command
+  line.
+- The config file is now `~/.config/miskatonic-log/config.toml`. A file left at
+  `~/.config/devlog/config.toml` is still read while the new one does not exist.
+- The working folder in the journal is now `.miskatonic-log/`, no longer `.devlog/`. Rename the
+  folder in your journal once (`mv .devlog .miskatonic-log`); the old one is not read.
+
 ## [0.5.3] - 2026-12-02
 
 ### Changed
@@ -132,12 +144,12 @@ Versions follow [semantic versioning](https://semver.org/); each one is a git ta
 
 The first release: `collect`, `draft`, `sample`, `pick`, `stats` and `evaluate`.
 
-[0.5.3]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.2...v0.5.3
-[0.5.2]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.1...v0.5.2
-[0.5.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.1...v0.5.0
-[0.4.1]: https://github.com/TheCthulhuKid/devlog/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/TheCthulhuKid/devlog/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/TheCthulhuKid/devlog/releases/tag/v0.1.0
+[0.5.3]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/TheCthulhuKid/miskatonic-log/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/TheCthulhuKid/miskatonic-log/releases/tag/v0.1.0

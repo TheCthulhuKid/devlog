@@ -2,11 +2,11 @@ from pathlib import Path
 
 from gitrepo import collect_all, commit
 
-import devlog.templates
-from devlog.collectors.base import run_command
-from devlog.events import read_events
-from devlog.summarise import Claim, ClaimKind, ThreadSummary, summarise_thread
-from devlog.threads import group_events
+import miskatonic_log.templates
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.events import read_events
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary, summarise_thread
+from miskatonic_log.threads import group_events
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SUMMARY = ThreadSummary(
@@ -57,7 +57,7 @@ def test_thread_is_summarised_with_the_prompt_from_its_file(repo):
 
     summarise_thread(thread, llm, [repo], run_command)
 
-    prompt_file = Path(devlog.templates.__file__).parent / "summary.prompt.md"
+    prompt_file = Path(miskatonic_log.templates.__file__).parent / "summary.prompt.md"
     assert llm.systems == [prompt_file.read_text(encoding="utf-8")]
 
 

@@ -5,7 +5,7 @@
 - **What it is:** a command-line tool that turns a week of Marc's git history, GitHub activity and notes
   into an engineering journal entry (decisions, dead ends, lessons, open questions), each claim linked to
   the commit, PR or note behind it.
-- **Main modules:** the package is `src/devlog/`. Its planned modules are listed under "Layout" in
+- **Main modules:** the package is `src/miskatonic_log/`. Its planned modules are listed under "Layout" in
   `PLAN.md`; a module exists only once its step is done.
 - **Domain terms:** event = one normalised item from a collector; thread = events grouped into one piece
   of work; entry = the weekly Markdown journal page; draft = the generated entry, final = the entry after
@@ -26,7 +26,7 @@
   and wait for approval.
 - If you're stuck after two attempts at the same problem, stop and report what you tried, rather than
   trying more variations.
-- Suggest using devlog to make notes if you think something is worth learning or remembering.
+- Suggest using MiskatonicLog (`mlog note`) to make notes if you think something is worth learning or remembering.
 
 ## Git
 

@@ -6,12 +6,12 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from devlog.collectors.base import Runner
-from devlog.collectors.git import commit_sha, read_diff, read_file
-from devlog.events import Event
-from devlog.llm import LLMClient, Tool
-from devlog.templates import load
-from devlog.threads import Thread
+from miskatonic_log.collectors.base import Runner
+from miskatonic_log.collectors.git import commit_sha, read_diff, read_file
+from miskatonic_log.events import Event
+from miskatonic_log.llm import LLMClient, Tool
+from miskatonic_log.templates import load
+from miskatonic_log.threads import Thread
 
 _NOT_IN_THREAD = "Refused: that is not the link of a commit in this thread."
 

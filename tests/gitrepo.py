@@ -3,9 +3,9 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-from devlog.collectors.base import run_command
-from devlog.collectors.git import GitCollector
-from devlog.events import Event
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.collectors.git import GitCollector
+from miskatonic_log.events import Event
 
 ALWAYS = (datetime(2000, 1, 1, tzinfo=UTC), datetime(2100, 1, 1, tzinfo=UTC))
 

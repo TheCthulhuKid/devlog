@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from devlog.events import Event, read_events, write_events
+from miskatonic_log.events import Event, read_events, write_events
 
 COMMIT = {
     "source": "git",

@@ -7,8 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-from devlog.collectors.base import Runner
-from devlog.events import Event
+from miskatonic_log.collectors.base import Runner
+from miskatonic_log.events import Event
 
 _RECORD, _FIELD = "\x1e", "\x1f"
 _LOG_FORMAT = f"--format=%x1e{'%x1f'.join(['%H', '%aI', '%S', '%s', '%b', ''])}"

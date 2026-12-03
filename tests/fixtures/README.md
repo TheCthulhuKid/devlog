@@ -1,6 +1,6 @@
 # Fixture weeks
 
-Synthetic events in the shape `devlog collect` writes, for writing and testing `group_events`. Load one
+Synthetic events in the shape `mlog collect` writes, for writing and testing `group_events`. Load one
 with `read_events(Path("tests/fixtures/week_feature_branch.jsonl"))`. Names, repos and links are made up.
 
 The threads listed are what the fixture was built to contain, not a required answer.

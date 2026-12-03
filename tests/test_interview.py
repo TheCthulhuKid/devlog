@@ -1,7 +1,7 @@
 import pytest
 from test_selection import PR, fake, summarised
 
-from devlog.interview import (
+from miskatonic_log.interview import (
     LIMIT,
     Answer,
     Question,
@@ -12,7 +12,7 @@ from devlog.interview import (
     read_answers,
     with_answers,
 )
-from devlog.llm import LLMError
+from miskatonic_log.llm import LLMError
 
 
 def asking(*threads: int):

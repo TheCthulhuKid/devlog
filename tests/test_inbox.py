@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from devlog.inbox import (
+from miskatonic_log.inbox import (
     InboxError,
     note_from_editor,
     note_repo,
