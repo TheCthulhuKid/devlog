@@ -1,11 +1,11 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from devlog.digest import RepoDigest, digest_threads
-from devlog.events import Event
-from devlog.llm import LLMError, Usage
-from devlog.summarise import ThreadSummary
-from devlog.threads import Thread
+from miskatonic_log.digest import RepoDigest, digest_threads
+from miskatonic_log.events import Event
+from miskatonic_log.llm import LLMError, Usage
+from miskatonic_log.summarise import ThreadSummary
+from miskatonic_log.threads import Thread
 
 
 def summarised(repo: str, number: int) -> tuple[Thread, ThreadSummary]:

@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 from itertools import batched
 from typing import Any
 
-from devlog.collectors.base import Runner
-from devlog.events import Event
+from miskatonic_log.collectors.base import Runner
+from miskatonic_log.events import Event
 
 _SEARCH_FIELDS = "id,number,title,body,url,repository,isPullRequest,state,createdAt,closedAt"
 _SEARCH_LIMIT = 1000

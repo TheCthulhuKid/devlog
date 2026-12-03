@@ -5,7 +5,7 @@ import httpx2
 import pytest
 from pydantic import BaseModel
 
-from devlog.llm import AnthropicClient, LLMAccessError, LLMError, SavedAnswers, Tool, Usage
+from miskatonic_log.llm import AnthropicClient, LLMAccessError, LLMError, SavedAnswers, Tool, Usage
 
 
 class Summary(BaseModel):

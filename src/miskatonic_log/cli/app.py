@@ -7,26 +7,26 @@ from datetime import date
 from importlib.metadata import version
 from pathlib import Path
 
-from devlog.cli import notes, repos, stats, weeks
-from devlog.cli.context import Context
-from devlog.collectors.base import Collector
-from devlog.collectors.registry import build_collectors
-from devlog.config import DEFAULT_CONFIG_PATH, Config
-from devlog.inbox import OpenEditor
-from devlog.llm import LLMClient, connect_anthropic
+from miskatonic_log.cli import notes, repos, stats, weeks
+from miskatonic_log.cli.context import Context
+from miskatonic_log.collectors.base import Collector
+from miskatonic_log.collectors.registry import build_collectors
+from miskatonic_log.config import Config, default_config_path
+from miskatonic_log.inbox import OpenEditor
+from miskatonic_log.llm import LLMClient, connect_anthropic
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="devlog", description="Write a weekly engineering journal."
-    )
+    parser = argparse.ArgumentParser(prog="mlog", description="Write a weekly engineering journal.")
     parser.add_argument(
         "--config",
         type=Path,
-        default=DEFAULT_CONFIG_PATH,
+        default=default_config_path(),
         help="config file (default: %(default)s)",
     )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {version('devlog')}")
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {version('miskatonic-log')}"
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     for module in (weeks, stats, notes, repos):
         module.register(commands)

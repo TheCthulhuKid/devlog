@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime
 from typing import Protocol
 
-from devlog.events import Event
+from miskatonic_log.events import Event
 
 Runner = Callable[[Sequence[str]], str]
 

@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
 
-from devlog.entry import assemble_entry, drop_unsupported
-from devlog.events import Event
-from devlog.summarise import Claim, ClaimKind, ThreadSummary
-from devlog.templates import load
-from devlog.threads import Thread
+from miskatonic_log.entry import assemble_entry, drop_unsupported
+from miskatonic_log.events import Event
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary
+from miskatonic_log.templates import load
+from miskatonic_log.threads import Thread
 
 WEEK = "2026-W47"
 PR = "https://github.com/octocat/shortener/pull/15"

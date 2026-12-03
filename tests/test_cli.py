@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from devlog.cli import main
-from devlog.collectors.notes import InboxCollector
-from devlog.events import Event, read_events, write_events
-from devlog.interview import Questions
-from devlog.llm import LLMAccessError, LLMError, Usage
-from devlog.summarise import Claim, ClaimKind, ThreadSummary
+from miskatonic_log.cli import main
+from miskatonic_log.collectors.notes import InboxCollector
+from miskatonic_log.events import Event, read_events, write_events
+from miskatonic_log.interview import Questions
+from miskatonic_log.llm import LLMAccessError, LLMError, Usage
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary
 
 GUESS = Claim(text="Redis would be faster.", kind=ClaimKind.LESSON, evidence=())
 SUMMARY = ThreadSummary(what_changed="Added a cache.", why="Slow redirects.", claims=(GUESS,))
@@ -36,7 +36,7 @@ def config_file(tmp_path):
 
 @pytest.fixture
 def week_folder(tmp_path):
-    folder = tmp_path / ".devlog" / "2026-W47"
+    folder = tmp_path / ".miskatonic-log" / "2026-W47"
     folder.mkdir(parents=True)
     write_events([event("git", 17)], folder / "events.jsonl")
     return folder
@@ -195,7 +195,7 @@ def test_collect_writes_all_sources_in_time_order(config_file, tmp_path, capsys)
         build=lambda config: collectors,
     )
 
-    events_file = tmp_path / ".devlog" / "2026-W47" / "events.jsonl"
+    events_file = tmp_path / ".miskatonic-log" / "2026-W47" / "events.jsonl"
     assert [e.title for e in read_events(events_file)] == ["git 17", "notes 18", "git 20"]
     out = capsys.readouterr().out
     assert "git: 2" in out and "notes: 1" in out
@@ -209,7 +209,7 @@ def test_a_failing_collector_stops_the_run(config_file, tmp_path):
 
     with pytest.raises(RuntimeError, match="gh is not logged in"):
         main(["--config", str(config_file), "collect"], build=lambda config: collectors)
-    assert not (tmp_path / ".devlog").exists()
+    assert not (tmp_path / ".miskatonic-log").exists()
 
 
 def test_collect_reports_a_failed_command_with_its_stderr(config_file, capsys):
@@ -327,8 +327,8 @@ def test_evaluate_prints_the_links_and_the_counts(config_file, week_folder, tmp_
 
 
 def test_stats_prints_each_weeks_edit_rate(config_file, tmp_path, capsys):
-    (tmp_path / ".devlog" / "2026-W47").mkdir(parents=True)
-    draft_file = tmp_path / ".devlog" / "2026-W47" / "draft.md"
+    (tmp_path / ".miskatonic-log" / "2026-W47").mkdir(parents=True)
+    draft_file = tmp_path / ".miskatonic-log" / "2026-W47" / "draft.md"
     draft_file.write_text("## Decisions\n\n- Use Redis.\n- Cache redirects.\n", encoding="utf-8")
     (tmp_path / "entries").mkdir()
     (tmp_path / "entries" / "2026-W47.md").write_text("## Decisions\n\n- Use Redis.\n")

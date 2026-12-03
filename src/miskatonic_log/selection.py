@@ -6,11 +6,11 @@ from string import Template
 
 from pydantic import BaseModel, ConfigDict
 
-from devlog.entry import thread_line
-from devlog.llm import LLMClient, LLMError
-from devlog.summarise import Claim, ThreadSummary
-from devlog.templates import load
-from devlog.threads import Thread
+from miskatonic_log.entry import thread_line
+from miskatonic_log.llm import LLMClient, LLMError
+from miskatonic_log.summarise import Claim, ThreadSummary
+from miskatonic_log.templates import load
+from miskatonic_log.threads import Thread
 
 TARGET = 20
 

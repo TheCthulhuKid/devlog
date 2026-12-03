@@ -4,11 +4,11 @@ from datetime import UTC, date, datetime
 import pytest
 from gitrepo import ALWAYS, commit
 
-from devlog.collectors.base import run_command
-from devlog.collectors.notes import InboxCollector, NoteFilesCollector
-from devlog.events import Event
-from devlog.inbox import InboxError, write_note
-from devlog.threads import group_events
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.collectors.notes import InboxCollector, NoteFilesCollector
+from miskatonic_log.events import Event
+from miskatonic_log.inbox import InboxError, write_note
+from miskatonic_log.threads import group_events
 
 WEEK = (datetime(2026, 11, 16, tzinfo=UTC), datetime(2026, 11, 23, tzinfo=UTC))
 

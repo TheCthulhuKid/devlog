@@ -1,4 +1,4 @@
-"""The user's configuration: which repos, notes and journal devlog works with."""
+"""The user's configuration: which repos, notes and journal MiskatonicLog works with."""
 
 import tomllib
 from collections.abc import Sequence
@@ -9,7 +9,15 @@ import tomlkit
 from pydantic import AfterValidator, BaseModel, ConfigDict
 from tomlkit import TOMLDocument
 
-DEFAULT_CONFIG_PATH = Path("~/.config/devlog/config.toml")
+DEFAULT_CONFIG_PATH = Path("~/.config/miskatonic-log/config.toml")
+OLD_CONFIG_PATH = Path("~/.config/devlog/config.toml")
+
+
+def default_config_path(new: Path = DEFAULT_CONFIG_PATH, old: Path = OLD_CONFIG_PATH) -> Path:
+    """The config file read when none is given: `old` only while `new` does not exist."""
+    if old.expanduser().exists() and not new.expanduser().exists():
+        return old
+    return new
 
 
 def _existing_directory(path: Path) -> Path:

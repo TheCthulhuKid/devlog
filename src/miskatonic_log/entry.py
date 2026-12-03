@@ -5,9 +5,9 @@ from collections.abc import Iterable, Sequence
 from datetime import timedelta
 from string import Template
 
-from devlog.summarise import Claim, ClaimKind, ThreadSummary
-from devlog.threads import Thread
-from devlog.week import week_bounds
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary
+from miskatonic_log.threads import Thread
+from miskatonic_log.week import week_bounds
 
 EMPTY = "Nothing this week."
 _HEADING = "## "

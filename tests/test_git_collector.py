@@ -3,14 +3,14 @@ from pathlib import Path
 
 from gitrepo import ALWAYS, collect_all, commit, git
 
-from devlog.collectors.base import run_command
-from devlog.collectors.git import (
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.collectors.git import (
     AgentsFileCollector,
     GitCollector,
     github_folders,
     read_diff,
 )
-from devlog.events import Event
+from miskatonic_log.events import Event
 
 WEEK = (datetime(2026, 11, 16, tzinfo=UTC), datetime(2026, 11, 23, tzinfo=UTC))
 

@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from devlog.collectors.base import run_command
-from devlog.digest import RepoDigest
-from devlog.drafts import (
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.digest import RepoDigest
+from miskatonic_log.drafts import (
     EntryEditedError,
     NoEventsError,
     UnknownEvidenceError,
@@ -14,11 +14,11 @@ from devlog.drafts import (
     pick_week,
     sample_week,
 )
-from devlog.events import Event, write_events
-from devlog.interview import Question, Questions
-from devlog.llm import LLMError, Usage
-from devlog.selection import TARGET, Selection
-from devlog.summarise import Claim, ClaimKind, ThreadSummary
+from miskatonic_log.events import Event, write_events
+from miskatonic_log.interview import Question, Questions
+from miskatonic_log.llm import LLMError, Usage
+from miskatonic_log.selection import TARGET, Selection
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary
 
 WEEK = "2026-W47"
 PR = "https://github.com/octocat/shortener/pull/15"
@@ -73,12 +73,12 @@ def opened(repo: str, link: str) -> Event:
 
 @pytest.fixture
 def journal(tmp_path):
-    (tmp_path / ".devlog" / WEEK).mkdir(parents=True)
+    (tmp_path / ".miskatonic-log" / WEEK).mkdir(parents=True)
     return tmp_path
 
 
 def test_draft_writes_the_entry_and_the_dropped_report(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     result = draft_week(WEEK, journal, [], FakeLLM(), run_command)
 
@@ -90,17 +90,17 @@ def test_draft_writes_the_entry_and_the_dropped_report(journal):
 
 
 def test_draft_is_kept_beside_the_editable_entry(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     result = draft_week(WEEK, journal, [], FakeLLM(), run_command)
 
-    assert result.draft == journal / ".devlog" / WEEK / "draft.md"
+    assert result.draft == journal / ".miskatonic-log" / WEEK / "draft.md"
     assert result.entry == journal / "entries" / f"{WEEK}.md"
     assert result.entry.read_text() == result.draft.read_text()
 
 
 def test_an_edited_entry_is_not_overwritten(journal):
-    events_file = journal / ".devlog" / WEEK / "events.jsonl"
+    events_file = journal / ".miskatonic-log" / WEEK / "events.jsonl"
     write_events([opened("shortener", PR)], events_file)
     entry = draft_week(WEEK, journal, [], FakeLLM(), run_command).entry
     entry.write_text("My own words.")
@@ -116,7 +116,7 @@ def test_an_edited_entry_is_not_overwritten(journal):
 
 
 def test_an_untouched_entry_is_replaced_by_a_new_draft(journal):
-    events_file = journal / ".devlog" / WEEK / "events.jsonl"
+    events_file = journal / ".miskatonic-log" / WEEK / "events.jsonl"
     write_events([opened("shortener", PR)], events_file)
     draft_week(WEEK, journal, [], FakeLLM(), run_command)
     write_events([opened("shortener", PR), opened("billing", BILLING_PR)], events_file)
@@ -128,7 +128,7 @@ def test_an_untouched_entry_is_replaced_by_a_new_draft(journal):
 
 def test_a_thread_the_llm_fails_on_is_skipped_and_reported(journal):
     events = [opened("shortener", PR), opened("billing", BILLING_PR)]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     result = draft_week(WEEK, journal, [], FakeLLM(fails_on="billing"), run_command)
 
@@ -138,13 +138,13 @@ def test_a_thread_the_llm_fails_on_is_skipped_and_reported(journal):
 
 
 def test_draft_without_events_says_to_collect_first(journal):
-    with pytest.raises(NoEventsError, match="devlog collect --week 2026-W47"):
+    with pytest.raises(NoEventsError, match="mlog collect --week 2026-W47"):
         draft_week(WEEK, journal, [], FakeLLM(), run_command)
 
 
 def test_progress_is_reported_as_each_thread_finishes(journal):
     events = [opened("shortener", PR), opened("billing", BILLING_PR)]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
     seen = []
 
     draft_week(WEEK, journal, [], FakeLLM(), run_command, lambda done, total: seen.append(done))
@@ -154,7 +154,7 @@ def test_progress_is_reported_as_each_thread_finishes(journal):
 
 def test_entry_keeps_the_thread_order_when_a_later_thread_finishes_first(journal):
     events = [opened("shortener", PR), opened("billing", BILLING_PR)]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
     billing_done = threading.Event()
 
     def complete(system, prompt, output, tools):
@@ -170,7 +170,7 @@ def test_entry_keeps_the_thread_order_when_a_later_thread_finishes_first(journal
 
 
 def test_an_error_that_is_not_a_failed_answer_stops_the_draft(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     def complete(system, prompt, output, tools):
         raise ConnectionError("no network")
@@ -181,7 +181,7 @@ def test_an_error_that_is_not_a_failed_answer_stops_the_draft(journal):
 
 def test_an_interrupt_cancels_the_threads_not_yet_started(journal):
     events = [opened(f"repo{n}", f"https://github.com/octocat/repo{n}/pull/1") for n in range(20)]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
     interrupted = threading.Event()
     asked = []
 
@@ -203,7 +203,7 @@ def test_an_interrupt_cancels_the_threads_not_yet_started(journal):
 
 def test_rerun_only_pays_for_threads_not_yet_summarised(journal):
     events = [opened("shortener", PR), opened("billing", BILLING_PR)]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
     draft_week(WEEK, journal, [], FakeLLM(fails_on="billing"), run_command)
     asked = []
 
@@ -218,7 +218,7 @@ def test_rerun_only_pays_for_threads_not_yet_summarised(journal):
 
 
 def test_draft_keeps_only_the_selected_claims_and_lists_the_rest(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     def complete(system, prompt, output, tools=()):
         return Selection(keep=(1,)) if output is Selection else MANY
@@ -232,7 +232,7 @@ def test_draft_keeps_only_the_selected_claims_and_lists_the_rest(journal):
 
 
 def test_draft_keeps_every_claim_when_selection_fails(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     def complete(system, prompt, output, tools=()):
         if output is Selection:
@@ -247,7 +247,7 @@ def test_draft_keeps_every_claim_when_selection_fails(journal):
 
 
 def test_a_rejected_pick_is_asked_again_on_the_next_draft(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
     picks = [Selection(keep=()), Selection(keep=(1,))]
 
     def complete(system, prompt, output, tools=()):
@@ -261,7 +261,7 @@ def test_a_rejected_pick_is_asked_again_on_the_next_draft(journal):
 
 def test_draft_shows_a_digest_per_repo_and_keeps_every_thread_line_in_a_file(journal):
     events = [opened("shortener", PR), opened("shortener", PR.replace("15", "16"))]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     def complete(system, prompt, output, tools=()):
         return RepoDigest(text="Rate limiting landed.") if output is RepoDigest else SUMMARY
@@ -275,7 +275,7 @@ def test_draft_shows_a_digest_per_repo_and_keeps_every_thread_line_in_a_file(jou
 
 
 def test_an_existing_questions_file_is_not_replaced(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
     llm = FakeLLM(questions=(Question(thread=1, text="Why a window?"),))
 
     questions = draft_week(WEEK, journal, [], llm, run_command).questions
@@ -287,7 +287,7 @@ def test_an_existing_questions_file_is_not_replaced(journal):
 
 
 def test_a_draft_is_written_when_the_questions_fail(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     result = draft_week(WEEK, journal, [], FakeLLM(fails_on="Thread 1"), run_command)
 
@@ -297,7 +297,7 @@ def test_a_draft_is_written_when_the_questions_fail(journal):
 
 
 def test_an_answer_can_be_cited_as_evidence(journal):
-    folder = journal / ".devlog" / WEEK
+    folder = journal / ".miskatonic-log" / WEEK
     write_events([opened("shortener", PR)], folder / "events.jsonl")
     (folder / "questions.md").write_text(f"## Why a window?\nThread: {PR}\nBursts were it.\n")
     claim = Claim(text="Bursts decided it.", kind=ClaimKind.DECISION, evidence=("questions.md#1",))
@@ -309,7 +309,7 @@ def test_an_answer_can_be_cited_as_evidence(journal):
 
 
 def test_draft_counts_the_unanswered_questions(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
     llm = FakeLLM(questions=(Question(thread=1, text="Why a window?"),))
 
     result = draft_week(WEEK, journal, [], llm, run_command)
@@ -321,7 +321,7 @@ def test_draft_counts_the_unanswered_questions(journal):
 
 def test_sample_summarises_only_the_threads_holding_the_evidence(journal):
     events = [opened("shortener", PR), opened("billing", BILLING_PR)]
-    write_events(events, journal / ".devlog" / WEEK / "events.jsonl")
+    write_events(events, journal / ".miskatonic-log" / WEEK / "events.jsonl")
     asked = []
 
     def complete(system, prompt, output, tools=()):
@@ -332,11 +332,11 @@ def test_sample_summarises_only_the_threads_holding_the_evidence(journal):
 
     assert len(asked) == 1
     assert "- Chose a sliding window." in text
-    assert not (journal / ".devlog" / WEEK / "draft.md").exists()
+    assert not (journal / ".miskatonic-log" / WEEK / "draft.md").exists()
 
 
 def test_sample_again_asks_even_when_an_answer_is_saved(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
     asked = []
 
     def complete(system, prompt, output, tools=()):
@@ -350,14 +350,14 @@ def test_sample_again_asks_even_when_an_answer_is_saved(journal):
 
 
 def test_sample_refuses_evidence_no_thread_holds(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     with pytest.raises(UnknownEvidenceError, match="abc1234"):
         sample_week(WEEK, journal, [], FakeLLM(), run_command, ["abc1234"])
 
 
 def test_pick_lists_the_kept_claims_and_writes_no_draft(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
 
     def complete(system, prompt, output, tools=()):
         return Selection(keep=(1, 2)) if output is Selection else MANY
@@ -367,11 +367,11 @@ def test_pick_lists_the_kept_claims_and_writes_no_draft(journal):
     assert "- Claim 2." in text
     assert "Claim 3." not in text
     assert text.endswith(f"kept 2 of {TARGET + 1}: decision 2 of {TARGET + 1}")
-    assert not (journal / ".devlog" / WEEK / "draft.md").exists()
+    assert not (journal / ".miskatonic-log" / WEEK / "draft.md").exists()
 
 
 def test_pick_again_asks_even_when_an_answer_is_saved(journal):
-    write_events([opened("shortener", PR)], journal / ".devlog" / WEEK / "events.jsonl")
+    write_events([opened("shortener", PR)], journal / ".miskatonic-log" / WEEK / "events.jsonl")
     asked = []
 
     def complete(system, prompt, output, tools=()):

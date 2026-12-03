@@ -7,11 +7,11 @@ from collections.abc import Sequence
 from itertools import groupby
 from pathlib import Path
 
-from devlog.cli.context import Context
-from devlog.collectors.base import run_command
-from devlog.collectors.git import current_branch
-from devlog.collectors.registry import INBOX_NAME
-from devlog.inbox import (
+from miskatonic_log.cli.context import Context
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.collectors.git import current_branch
+from miskatonic_log.collectors.registry import INBOX_NAME
+from miskatonic_log.inbox import (
     KINDS,
     InboxError,
     Note,
@@ -21,7 +21,7 @@ from devlog.inbox import (
     notes_between,
     write_note,
 )
-from devlog.week import week_of
+from miskatonic_log.week import week_of
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

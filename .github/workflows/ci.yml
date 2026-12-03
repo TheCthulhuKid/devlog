@@ -45,11 +45,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv build
-      - run: uv run --isolated --no-project --with dist/*.whl devlog --help
-      - run: uv run --isolated --no-project --with dist/*.whl python -m devlog --help
+      - run: uv run --isolated --no-project --with dist/*.whl mlog --help
+      - run: uv run --isolated --no-project --with dist/*.whl python -m miskatonic_log --help
       # --help reads no template, so load each one from the installed wheel.
-      - working-directory: src/devlog/templates
+      - working-directory: src/miskatonic_log/templates
         run: >-
           uv run --isolated --no-project --with ../../../dist/*.whl
-          python -c "import sys; from devlog.templates import load; [load(name) for name in sys.argv[1:]]"
+          python -c "import sys; from miskatonic_log.templates import load; [load(name) for name in sys.argv[1:]]"
           *.md

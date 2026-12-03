@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from devlog.collectors.base import Runner
-from devlog.entry import sections
+from miskatonic_log.collectors.base import Runner
+from miskatonic_log.entry import sections
 
 MARKS = ("matched", "missed", "wrong", "extra")
 UNMARKED = "unmarked"
@@ -99,13 +99,13 @@ def count_marks(sheet: str) -> Counter[str]:
 def evaluate_week(week: str, journal: Path, repos: Sequence[Path], run: Runner) -> Evaluation:
     """Check the commits the draft of `week` cites, and count the marks on its score sheet.
 
-    The sheet is `.devlog/<week>/scores.md`. It is written from the gold entry and the draft
+    The sheet is `.miskatonic-log/<week>/scores.md`. It is written from the gold entry and the draft
     when it does not exist, and never replaced, so marks are kept: delete it to start again.
 
     Raises `FileNotFoundError` when the week has no draft or no gold entry.
     """
-    folder = journal / ".devlog" / week
-    draft = _read(folder / "draft.md", f"run `devlog draft --week {week}` first")
+    folder = journal / ".miskatonic-log" / week
+    draft = _read(folder / "draft.md", f"run `mlog draft --week {week}` first")
     gold = _read(journal / "gold" / f"{week}.md", "write the gold entry first")
 
     sheet_file = folder / "scores.md"

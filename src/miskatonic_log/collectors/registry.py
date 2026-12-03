@@ -3,17 +3,17 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from devlog.collectors.base import Collector, Runner, run_command
-from devlog.collectors.git import (
+from miskatonic_log.collectors.base import Collector, Runner, run_command
+from miskatonic_log.collectors.git import (
     DEFAULT_IGNORED_FILES,
     AgentsFileCollector,
     GitCollector,
     github_folders,
 )
-from devlog.collectors.github import GitHubCollector
-from devlog.collectors.notes import InboxCollector, NoteFilesCollector
-from devlog.config import Config
-from devlog.events import Event
+from miskatonic_log.collectors.github import GitHubCollector
+from miskatonic_log.collectors.notes import InboxCollector, NoteFilesCollector
+from miskatonic_log.config import Config
+from miskatonic_log.events import Event
 
 INBOX_NAME = "inbox.md"
 

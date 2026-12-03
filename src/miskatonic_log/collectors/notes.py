@@ -4,10 +4,10 @@ from collections.abc import Collection, Iterator, Sequence
 from datetime import UTC, datetime, time, tzinfo
 from pathlib import Path
 
-from devlog.collectors.base import Runner
-from devlog.collectors.git import commits, tracked_files
-from devlog.events import Event
-from devlog.inbox import Note, read_notes
+from miskatonic_log.collectors.base import Runner
+from miskatonic_log.collectors.git import commits, tracked_files
+from miskatonic_log.events import Event
+from miskatonic_log.inbox import Note, read_notes
 
 _NOTE_TIME = time(12)
 _MAX_BODY = 4000

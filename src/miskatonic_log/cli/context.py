@@ -8,11 +8,11 @@ from datetime import date, datetime
 
 from pydantic import ValidationError
 
-from devlog.collectors.base import Collector
-from devlog.config import Config, load_config
-from devlog.inbox import OpenEditor
-from devlog.llm import LLMClient
-from devlog.week import last_complete_week, week_bounds
+from miskatonic_log.collectors.base import Collector
+from miskatonic_log.config import Config, load_config
+from miskatonic_log.inbox import OpenEditor
+from miskatonic_log.llm import LLMClient
+from miskatonic_log.week import last_complete_week, week_bounds
 
 
 @dataclass(frozen=True)

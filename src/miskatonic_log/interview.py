@@ -7,12 +7,12 @@ from string import Template
 
 from pydantic import BaseModel, ConfigDict
 
-from devlog.entry import thread_line
-from devlog.events import Event
-from devlog.llm import LLMClient, LLMError
-from devlog.summarise import ThreadSummary
-from devlog.templates import load
-from devlog.threads import Thread
+from miskatonic_log.entry import thread_line
+from miskatonic_log.events import Event
+from miskatonic_log.llm import LLMClient, LLMError
+from miskatonic_log.summarise import ThreadSummary
+from miskatonic_log.templates import load
+from miskatonic_log.threads import Thread
 
 LIMIT = 3
 QUESTION_NAME = "questions.md"

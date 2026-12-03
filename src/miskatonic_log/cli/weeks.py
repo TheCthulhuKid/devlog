@@ -5,11 +5,11 @@ import subprocess
 import sys
 from collections import Counter
 
-from devlog.cli.context import Context
-from devlog.collectors.base import run_command
-from devlog.collectors.registry import INBOX_NAME, collect_events
-from devlog.config import Config
-from devlog.drafts import (
+from miskatonic_log.cli.context import Context
+from miskatonic_log.collectors.base import run_command
+from miskatonic_log.collectors.registry import INBOX_NAME, collect_events
+from miskatonic_log.config import Config
+from miskatonic_log.drafts import (
     DraftResult,
     EntryEditedError,
     NoEventsError,
@@ -18,11 +18,11 @@ from devlog.drafts import (
     pick_week,
     sample_week,
 )
-from devlog.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
-from devlog.events import write_events
-from devlog.inbox import InboxError
-from devlog.interview import QuestionsError
-from devlog.llm import LLMAccessError, LLMClient, LLMError, Usage
+from miskatonic_log.evaluate import MARKS, UNMARKED, Evaluation, LinkStatus, evaluate_week
+from miskatonic_log.events import write_events
+from miskatonic_log.inbox import InboxError
+from miskatonic_log.interview import QuestionsError
+from miskatonic_log.llm import LLMAccessError, LLMClient, LLMError, Usage
 
 _WEEK_ERRORS = (NoEventsError, QuestionsError, LLMAccessError)
 
@@ -72,7 +72,7 @@ def _collect(context: Context) -> int:
         context.parser.error(_failed_command(error))
     except InboxError as error:
         context.parser.error(f"{config.journal / INBOX_NAME}: {error}")
-    events_file = config.journal / ".devlog" / week / "events.jsonl"
+    events_file = config.journal / ".miskatonic-log" / week / "events.jsonl"
     events_file.parent.mkdir(parents=True, exist_ok=True)
     write_events(events, events_file)
     print(f"{week}: {len(events)} events written to {events_file}")

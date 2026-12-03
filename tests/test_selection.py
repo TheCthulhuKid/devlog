@@ -3,11 +3,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from devlog.events import Event
-from devlog.llm import LLMError, Usage
-from devlog.selection import TARGET, Selection, select_claims
-from devlog.summarise import Claim, ClaimKind, ThreadSummary
-from devlog.threads import Thread
+from miskatonic_log.events import Event
+from miskatonic_log.llm import LLMError, Usage
+from miskatonic_log.selection import TARGET, Selection, select_claims
+from miskatonic_log.summarise import Claim, ClaimKind, ThreadSummary
+from miskatonic_log.threads import Thread
 
 PR = "https://github.com/octocat/shortener/pull/15"
 
